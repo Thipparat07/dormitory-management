@@ -15,23 +15,30 @@
 
       <nav class="nav-links">
         <ng-container *ngIf="dormId">
-          <a class="nav-item" (click)="featureNotReady(); closeMobileMenu()">
-            <span class="material-symbols-outlined">dashboard</span>
-            สรุปการแจ้ง
-          </a>
           <a [routerLink]="['/owner/dormitory', dormId, 'layout']" class="nav-item"
             [class.active]="activeTab === 'layout'" (click)="closeMobileMenu()">
             <span class="material-symbols-outlined">grid_view</span>
             ผังห้อง
           </a>
-          <a class="nav-item" (click)="featureNotReady(); closeMobileMenu()">
-            <span class="material-symbols-outlined">receipt_long</span>
-            บิลค่าเช่า
-          </a>
           <a [routerLink]="['/owner/dormitory', dormId, 'meter-reading']" class="nav-item"
             [class.active]="activeTab === 'meter'" (click)="closeMobileMenu()">
             <span class="material-symbols-outlined">speed</span>
             จดมิเตอร์
+          </a>
+          <a [routerLink]="['/owner/dormitory', dormId, 'billing']" class="nav-item"
+            [class.active]="activeTab === 'billing'" (click)="closeMobileMenu()">
+            <span class="material-symbols-outlined">receipt_long</span>
+            บิลค่าเช่า
+          </a>
+          <a [routerLink]="['/owner/dormitory', dormId, 'pay-bill']" class="nav-item"
+            [class.active]="activeTab === 'pay-bill'" (click)="closeMobileMenu()">
+            <span class="material-symbols-outlined">payments</span>
+            รับชำระเงิน
+          </a>
+          <a [routerLink]="['/owner/dormitory', dormId, 'summary']" class="nav-item"
+            [class.active]="activeTab === 'summary'" (click)="closeMobileMenu()">
+            <span class="material-symbols-outlined">build</span>
+            สรุปการแจ้ง
           </a>
           <div class="nav-item-dropdown" [class.active]="isSettingsMenuOpen">
             <div class="dropdown-trigger" (click)="toggleSettingsMenu()">
@@ -45,51 +52,57 @@
             <div class="dropdown-menu" *ngIf="isSettingsMenuOpen">
               <div class="join-code-item" *ngIf="joinCode" (click)="$event.stopPropagation(); copyJoinCode()">
                 <div class="join-code-label">
-                  <span class="label">Join Code:</span>
+                  <span class="label">รหัสหอพัก:</span>
                   <span class="code">{{ joinCode }}</span>
                 </div>
                 <span class="material-symbols-outlined icon">content_copy</span>
               </div>
               <div class="menu-divider" *ngIf="joinCode"></div>
-              <div class="menu-item" [routerLink]="['/owner/dormitory', dormId, 'bank-account']"
-                (click)="closeMobileMenu()">
-                <span class="material-symbols-outlined">account_balance</span>
-                บัญชีธนาคาร
-              </div>
-              <div class="menu-item" [routerLink]="['/owner/dormitory', dormId, 'room-booking']"
-                (click)="closeMobileMenu()">
-                <span class="material-symbols-outlined">payments</span>
-                จัดการค่าเช่า
+              <div class="menu-item" (click)="$event.stopPropagation(); openEditDormModal(); closeMobileMenu()">
+                <span class="material-symbols-outlined">edit_note</span>
+                แก้ไขข้อมูลหอพักและรอบบิล
               </div>
               <div class="menu-item" [routerLink]="['/owner/dormitory', dormId, 'room-types']"
                 (click)="closeMobileMenu()">
                 <span class="material-symbols-outlined">category</span>
                 จัดการประเภทห้อง
               </div>
+              <div class="menu-item" [routerLink]="['/owner/dormitory', dormId, 'room-booking']"
+                (click)="closeMobileMenu()">
+                <span class="material-symbols-outlined">meeting_room</span>
+                กำหนดค่าเช่ารายห้อง
+              </div>
               <div class="menu-item" [routerLink]="['/owner/dormitory', dormId, 'utility-rates']"
                 (click)="closeMobileMenu()">
                 <span class="material-symbols-outlined">bolt</span>
-                ค่าน้ำ - ค่าไฟ - ค่าบริการอื่นๆ
+                ค่าน้ำ ค่าไฟ และค่าเฟอร์นิเจอร์
+              </div>
+              <div class="menu-item" [routerLink]="['/owner/dormitory', dormId, 'bank-account']"
+                (click)="closeMobileMenu()">
+                <span class="material-symbols-outlined">account_balance</span>
+                บัญชีธนาคาร
               </div>
             </div>
           </div>
         </ng-container>
       </nav>
 
+      <div class="role-switcher" (click)="$event.stopPropagation()">
+        <a routerLink="/tenant/dashboard" class="role-pill-btn" (click)="closeMobileMenu()">ผู้เช่า</a>
+        <a routerLink="/owner/dashboard" class="role-pill-btn active" (click)="closeMobileMenu()">เจ้าของหอ</a>
+      </div>
+
       <div class="user-profile" (click)="toggleMenu()">
         <!-- Profile info remains essentially same, simplified for clarity -->
         <div class="profile-circle">
-          <img *ngIf="profilePicture" [src]="profilePicture" alt="Profile" class="profile-img">
+          <img *ngIf="profilePicture" [src]="profilePicture" referrerpolicy="no-referrer" alt="Profile"
+            class="profile-img" (error)="profilePicture = null">
           <span *ngIf="!profilePicture" class="material-symbols-outlined profile-icon">person</span>
         </div>
         <span class="user-name">{{ userName }}</span>
         <span class="material-symbols-outlined">arrow_drop_down</span>
 
         <div class="dropdown-menu user-dropdown" *ngIf="isMenuOpen">
-          <div class="menu-item" routerLink="/tenant/dashboard" (click)="closeMobileMenu()">
-            <span class="material-symbols-outlined">person_outline</span>
-            ผู้เช่า
-          </div>
           <div class="menu-item logout-item" (click)="logout(); closeMobileMenu()">
             <span class="material-symbols-outlined">logout</span>
             ออกจากระบบ

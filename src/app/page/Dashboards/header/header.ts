@@ -31,6 +31,13 @@ export class Header implements OnInit {
   }
 
   fetchUser() {
+    const cachedUser = this.authService.currentUser;
+    if (cachedUser) {
+      this.userName = cachedUser.full_name || cachedUser.email;
+      this.profilePicture = cachedUser.profile_picture || null;
+      return;
+    }
+
     this.authService.checkAuthStatus().subscribe({
       next: (res: any) => {
         if (res.data && res.data.user) {

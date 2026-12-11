@@ -14,6 +14,7 @@ interface Room {
   join_status?: string;
   room_type_name?: string;
   price?: number;
+  has_unpaid_bill?: boolean;
 }
 
 interface Floor {
@@ -38,6 +39,7 @@ export class RoomLayout implements OnInit {
   filteredFloors: Floor[] = [];
 
   searchTerm: string = '';
+  statusFilter: 'all' | 'overdue' | 'pending' | 'occupied' | 'vacant' = 'all';
   vacantRoomCount: number = 0;
   pendingRoomCount: number = 0;
   occupiedRoomCount: number = 0;
@@ -101,6 +103,7 @@ export class RoomLayout implements OnInit {
     let vacantCount = 0;
     this.pendingRoomCount = 0;
     this.occupiedRoomCount = 0;
+    this.overdueRoomCount = 0;
 
     apiRooms.forEach(room => {
       const floorNumber = Number(room.floor_number ?? 0);
@@ -111,8 +114,13 @@ export class RoomLayout implements OnInit {
         status: String(room.status ?? 'available'),
         join_status: String(room.join_status ?? ''),
         room_type_name: room.room_type_name,
-        price: room.price
+        price: room.price,
+        has_unpaid_bill: Number(room.unpaid_bill_count || 0) > 0
       };
+
+      if (Number(room.unpaid_bill_count || 0) > 0) {
+        this.overdueRoomCount++;
+      }
 
       if (newRoom.join_status === 'pending') {
         this.pendingRoomCount++;
@@ -141,18 +149,24 @@ export class RoomLayout implements OnInit {
     this.applyFilters();
   }
 
-  applyFilters() {
-    if (!this.searchTerm) {
-      this.filteredFloors = this.floors;
-      return;
-    }
+  setStatusFilter(status: 'all' | 'overdue' | 'pending' | 'occupied' | 'vacant') {
+    this.statusFilter = this.statusFilter === status ? 'all' : status;
+    this.applyFilters();
+  }
 
-    const term = this.searchTerm.toLowerCase();
+  applyFilters() {
+    const term = this.searchTerm.trim().toLowerCase();
     this.filteredFloors = this.floors.map(floor => ({
       ...floor,
-      rooms: floor.rooms.filter(room =>
-        room.room_number.toLowerCase().includes(term)
-      )
+      rooms: floor.rooms.filter(room => {
+        const matchesSearch = !term || room.room_number.toLowerCase().includes(term);
+        if (!matchesSearch) return false;
+        if (this.statusFilter === 'overdue') return !!room.has_unpaid_bill;
+        if (this.statusFilter === 'pending') return room.join_status === 'pending';
+        if (this.statusFilter === 'occupied') return room.status === 'occupied' && room.join_status !== 'pending';
+        if (this.statusFilter === 'vacant') return room.status === 'available' && room.join_status !== 'pending';
+        return true;
+      })
     })).filter(floor => floor.rooms.length > 0);
   }
 

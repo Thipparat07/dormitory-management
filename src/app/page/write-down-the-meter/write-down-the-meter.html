@@ -13,23 +13,19 @@
       <span class="material-symbols-outlined icon">info</span>
       <div class="notice-text">
         <strong>สำหรับการใช้งานครั้งแรก:</strong>
-        จำเป็นต้องกรอกมิเตอร์ย้อนหลัง 1 เดือน เพื่อสร้างเลขตั้งต้นครับ
-        <span class="example-text">
-            ตัวอย่าง: ต้องการทำบิลเดือน <strong>{{ currentMonth }}</strong> 
-            ให้คลิกเลือกปฏิทินย้อนไปกรอกเลขมิเตอร์เดือน <strong>{{ prevMonth }}</strong> ก่อน 
-            (กรอกที่ช่องเลขมิเตอร์ปัจจุบันของเดือนนั้น)
-        </span>
+        ห้องที่ยังไม่มีประวัติมิเตอร์เดือนก่อน สามารถกรอก <strong>เลขมิเตอร์ตั้งต้น</strong> ในช่องเดือนก่อนหน้า ({{ prevMonth }}) และกรอกเลขปัจจุบันในช่อง ({{ currentMonth }}) ได้เลยครับ
       </div>
     </div>
 
     <!-- Date Picker (Original Style) -->
     <div class="date-header">
-      <label class="date-picker-box">
+      <div class="date-picker-box">
         <span class="material-symbols-outlined icon">calendar_today</span>
-        <span class="date-text">{{ getFormattedMonth() }}</span>
-        <input type="month" class="hidden-date-input" [(ngModel)]="selectedMonth" (ngModelChange)="onMonthChange()"
-          [min]="minMonth" [max]="maxMonth">
-      </label>
+        <select class="month-dropdown" [(ngModel)]="selectedMonth" (ngModelChange)="onMonthChange()" title="เลือกเดือน">
+          <option *ngFor="let opt of allowedMonthOptions" [value]="opt.value">{{ opt.label }}</option>
+        </select>
+        <span *ngIf="isRefreshing" class="mini-spinner" aria-label="กำลังโหลด"></span>
+      </div>
     </div>
 
     <!-- Tabs (Original Rectangular Style) -->
@@ -43,7 +39,11 @@
     </div>
 
     <!-- Floor Tables (Original White Style matching Image 1988) -->
-    <div class="floors-container">
+    <div class="floors-container" [class.is-refreshing]="isRefreshing">
+      <div style="display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: #666; margin-bottom: 12px;">
+        <span class="material-symbols-outlined" style="font-size: 1.1rem; color: #333;">person</span>
+        <span>= ห้องมีผู้เช่า</span>
+      </div>
       <div class="floor-card" *ngFor="let floor of currentData">
         <h3 class="floor-title">ชั้นที่ {{ floor.number }}</h3>
 
@@ -53,11 +53,11 @@
               <tr>
                 <th style="width: 80px;">ห้อง</th>
                 <th style="width: 100px;">สถานะห้อง</th>
-                <th>เลขมิเตอร์เดือน ( {{ prevMonth }} )</th>
+                <th>เลขมิเตอร์เดือน <span style="white-space: nowrap;">({{ prevMonth }})</span></th>
                 <th>
                     <span *ngIf="selectedTab === 'water'">💧</span>
                     <span *ngIf="selectedTab === 'electric'">⚡</span>
-                    เลขมิเตอร์เดือน ( {{ currentMonth }} )
+                    เลขมิเตอร์เดือน <span style="white-space: nowrap;">({{ currentMonth }})</span>
                 </th>
                 <th style="width: 120px;">หน่วยที่ใช้</th>
               </tr>
@@ -66,17 +66,29 @@
               <tr *ngFor="let room of floor.rooms">
                 <td class="fw-bold">{{ room.number }}</td>
                 <td>
-                  <span class="material-symbols-outlined person-icon" *ngIf="room.occupied">person</span>
+                  <span class="material-symbols-outlined person-icon" *ngIf="room.occupied" title="ห้องมีผู้เช่า">person</span>
                 </td>
                 <td class="prev-meter-cell fw-bold">
+                  <ng-container *ngIf="room.isNew; else readonlyPrev">
+                    <div class="input-with-icon">
+                      <input type="number" min="0" [id]="'input-' + selectedTab + '-prev-' + room.id"
+                        [(ngModel)]="room.prevMeter" (ngModelChange)="onPrevReadingChange(room)"
+                        (keydown)="preventNegative($event)" (wheel)="preventWheel($event)"
+                        (keydown.enter)="onEnterKey(room, selectedTab, 'prev')" class="meter-input"
+                        placeholder="เลขตั้งต้น">
+                    </div>
+                  </ng-container>
+                  <ng-template #readonlyPrev>
                     {{ room.prevMeter }}
+                  </ng-template>
                 </td>
                 <td class="current-meter-cell">
                   <div class="input-with-icon">
                     <span class="material-symbols-outlined field-icon" *ngIf="selectedTab === 'water'">water_drop</span>
                     <span class="material-symbols-outlined field-icon" *ngIf="selectedTab === 'electric'">bolt</span>
-                    <input type="number" [id]="'input-' + selectedTab + '-current-' + room.id"
+                    <input type="number" min="0" [id]="'input-' + selectedTab + '-current-' + room.id"
                       [(ngModel)]="room.currentMeter" (ngModelChange)="onReadingChange(room)"
+                      (keydown)="preventNegative($event)" (wheel)="preventWheel($event)"
                       (keydown.enter)="onEnterKey(room, selectedTab, 'current')" class="meter-input">
                   </div>
                 </td>
@@ -89,9 +101,10 @@
         </div>
       </div>
 
-      <!-- Action Footer (Original Simple Logic) -->
-      <div class="action-footer" *ngIf="!isLoading && anyChanges()">
-        <button class="btn-save" (click)="saveAll()">
+      <!-- Action Footer (Always visible so users know how to save) -->
+      <div class="action-footer" *ngIf="!isLoading && currentData.length > 0" style="display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 16px;">
+        <span *ngIf="!anyChanges()" style="font-size: 0.85rem; color: #777;">กรอกเลขมิเตอร์ใหม่เพื่อเปิดใช้งานปุ่มบันทึก</span>
+        <button class="btn-save" (click)="saveAll()" [disabled]="!anyChanges()" [style.opacity]="anyChanges() ? '1' : '0.5'" [style.cursor]="anyChanges() ? 'pointer' : 'not-allowed'">
           บันทึกข้อมูล
         </button>
       </div>

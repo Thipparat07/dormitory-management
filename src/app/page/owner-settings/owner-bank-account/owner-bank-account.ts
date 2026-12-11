@@ -2,9 +2,10 @@ import { CommonModule } from '@angular/common';
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
-import { BankPayload, Bank } from '../../../services/api/bank/bank';
+import { BankPayload, Bank, BANK_OPTIONS, getBankLogoPath } from '../../../services/api/bank/bank';
 import { ActivatedRoute } from '@angular/router';
 import Swal from 'sweetalert2';
+import { showToast } from '../../../shared/utils/toast';
 import { HeaderOwner } from '../../Dashboards/header-owner/header-owner';
 
 interface BankItem {
@@ -115,28 +116,25 @@ export class OwnerBankAccount implements OnInit {
   }
 
   saveBank() {
-    if (!this.dormitoryId) {
-      console.error('dormitoryId ไม่มีค่า');
+    if (!this.dormitoryId || this.loading) {
       return;
     }
 
     this.isSubmitted = true;
 
-    if (!this.form.bank_name || !this.form.account_name || !this.form.account_number) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'ข้อมูลไม่ครบถ้วน',
-        text: 'กรุณากรอกข้อมูลบัญชีธนาคารให้ครบทุกช่อง',
-        confirmButtonText: 'ตกลง'
-      });
+    const bankName = this.form.bank_name.trim();
+    const accountName = this.form.account_name.trim();
+    const accountNumber = this.form.account_number.trim();
+
+    if (!bankName || !accountName || !accountNumber || !/^[0-9]{10,15}$/.test(accountNumber)) {
       return;
     }
 
     const payload: BankPayload = {
       dormitory_id: this.dormitoryId,
-      bank_name: this.form.bank_name,
-      account_name: this.form.account_name,
-      account_number: this.form.account_number
+      bank_name: bankName,
+      account_name: accountName,
+      account_number: accountNumber
     };
 
     this.loading = true;
@@ -148,16 +146,11 @@ export class OwnerBankAccount implements OnInit {
         
         this.loadBanks();
 
-        Swal.fire({
-          icon: 'success',
-          title: 'บันทึกสำเร็จ',
-          text: 'เพิ่มบัญชีธนาคารเรียบร้อยแล้ว',
-          timer: 1500,
-          showConfirmButton: false
-        });
+        showToast('เพิ่มบัญชีธนาคารเรียบร้อยแล้ว');
       },
       error: (err: any) => {
         this.loading = false;
+        this.cdr.detectChanges();
         console.error('Create bank failed:', err);
         const errorMessage = err.error?.message?.th || err.error?.message || 'ไม่สามารถเพิ่มบัญชีธนาคารได้';
 
@@ -193,25 +186,23 @@ export class OwnerBankAccount implements OnInit {
   }
 
   updateBank() {
-    if (!this.editingBankId || !this.dormitoryId) return;
+    if (!this.editingBankId || !this.dormitoryId || this.loading) return;
 
     this.isSubmitted = true;
 
-    if (!this.form.bank_name || !this.form.account_name || !this.form.account_number) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'ข้อมูลไม่ครบถ้วน',
-        text: 'กรุณากรอกข้อมูลบัญชีธนาคารให้ครบทุกช่อง',
-        confirmButtonText: 'ตกลง'
-      });
+    const bankName = this.form.bank_name.trim();
+    const accountName = this.form.account_name.trim();
+    const accountNumber = this.form.account_number.trim();
+
+    if (!bankName || !accountName || !accountNumber || !/^[0-9]{10,15}$/.test(accountNumber)) {
       return;
     }
 
     const payload = {
       dormitory_id: this.dormitoryId,
-      bank_name: this.form.bank_name,
-      account_name: this.form.account_name,
-      account_number: this.form.account_number
+      bank_name: bankName,
+      account_name: accountName,
+      account_number: accountNumber
     };
 
     this.loading = true;
@@ -224,16 +215,11 @@ export class OwnerBankAccount implements OnInit {
           
           this.loadBanks();
           
-          Swal.fire({
-            icon: 'success',
-            title: 'อัปเดตสำเร็จ',
-            text: 'แก้ไขข้อมูลบัญชีธนาคารเรียบร้อยแล้ว',
-            timer: 1500,
-            showConfirmButton: false
-          });
+          showToast('แก้ไขข้อมูลบัญชีธนาคารเรียบร้อยแล้ว');
         },
         error: (err: any) => {
           this.loading = false;
+          this.cdr.detectChanges();
           console.error('Update bank failed:', err);
           const errorMessage = err.error?.message?.th || err.error?.message || 'ไม่สามารถแก้ไขข้อมูลได้';
           Swal.fire({
@@ -267,12 +253,7 @@ export class OwnerBankAccount implements OnInit {
             this.banks = this.banks.filter(b => b.id !== id);
             this.cdr.detectChanges();
 
-            Swal.fire({
-              icon: 'success',
-              title: 'ลบสำเร็จ',
-              timer: 1500,
-              showConfirmButton: false
-            });
+            showToast('ลบข้อมูลบัญชีธนาคารแล้ว');
 
             this.loadBanks(); // Sync with server for consistency
           },
@@ -294,6 +275,10 @@ export class OwnerBankAccount implements OnInit {
   // UTIL
   // ====================
 
+  isValidAccountNumber(): boolean {
+    return /^[0-9]{10,15}$/.test((this.form.account_number || '').trim());
+  }
+
   resetForm() {
 
     this.form = {
@@ -304,6 +289,12 @@ export class OwnerBankAccount implements OnInit {
     };
 
   }
+
+  getBankLogo(bankName?: string | null): string {
+    return getBankLogoPath(bankName);
+  }
+
+  readonly bankOptions = BANK_OPTIONS;
 
   toggleMenu() {
 

@@ -28,8 +28,13 @@ export class OwnerDashboard implements OnInit {
   }
 
   fetchDormitories() {
-    this.isLoading = true;
-    this.cdr.detectChanges(); // Trigger UI update for loading state
+    if (this.dormitoryService.cachedMyDormitories !== null) {
+      this.dormitories = this.dormitoryService.cachedMyDormitories;
+      this.isLoading = false;
+    } else {
+      this.isLoading = true;
+      this.cdr.detectChanges(); // Trigger UI update for loading state
+    }
 
     this.dormitoryService.getMyDormitories().subscribe({
       next: (res) => {
@@ -85,6 +90,14 @@ export class OwnerDashboard implements OnInit {
 
   manageDorm(dormId: number) {
     this.router.navigate(['/owner/dormitory', dormId, 'layout']);
+  }
+
+  viewBills(dormId: number) {
+    this.router.navigate(['/owner/dormitory', dormId, 'billing']);
+  }
+
+  payBills(dormId: number) {
+    this.router.navigate(['/owner/dormitory', dormId, 'pay-bill']);
   }
 
   copyJoinCode(code: string) {

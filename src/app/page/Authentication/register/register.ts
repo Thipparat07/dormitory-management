@@ -19,9 +19,13 @@ export class Register implements OnInit {
 
   registerForm!: FormGroup;
   submitted = false;
+  showPassword = false;
+  showConfirmPassword = false;
 
   ngOnInit(): void {
     this.registerForm = this.fb.group({
+      first_name: ['', [Validators.required, Validators.pattern(/\S/)]],
+      last_name: ['', [Validators.required, Validators.pattern(/\S/)]],
       email: ['', [Validators.required, Validators.email]],
       phone: ['', [Validators.required, Validators.pattern(/^[0-9]{10}$/)]],
       password: ['', [Validators.required, Validators.minLength(8)]],
@@ -49,10 +53,10 @@ export class Register implements OnInit {
       return;
     }
 
-    const { email, phone, password } = this.registerForm.value;
+    const { first_name, last_name, email, phone, password } = this.registerForm.value;
 
     this.authService
-      .register(email, phone, password)
+      .register(email.trim().toLowerCase(), phone.trim(), password, first_name.trim(), last_name.trim())
       .subscribe({
         next: () => {
           Swal.fire({

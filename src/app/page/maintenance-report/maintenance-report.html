@@ -16,16 +16,24 @@
         </div>
     </div>
 
-    <div class="report-list">
-        <div class="report-card" *ngFor="let report of reports">
+    <div class="report-list" *ngIf="isLoading" style="text-align: center; padding: 24px; color: #666;">
+        กำลังโหลดรายการแจ้งซ่อม...
+    </div>
+
+    <div class="report-list" *ngIf="!isLoading && reports.length === 0" style="text-align: center; padding: 24px; color: #666;">
+        ยังไม่มีรายการแจ้งซ่อม
+    </div>
+
+    <div class="report-list" *ngIf="!isLoading && reports.length > 0">
+        <div class="report-card" *ngFor="let report of reports" (click)="openDetailModal(report)" style="cursor: pointer;">
             <div class="report-icon">
                 <img src="assets/image/removebg.png" alt="members">
             </div>
             <div class="report-details">
                 <div class="report-header">
-                    <span class="room-info">{{ report.room }}</span>
+                    <span class="room-info">ห้อง {{ report.room_number }} แจ้งซ่อม</span>
                     <span class="status-badge" [ngClass]="report.status">
-                        {{ report.statusText }}
+                        {{ getStatusText(report.status) }}
                     </span>
                 </div>
                 <div class="report-title">
@@ -55,34 +63,36 @@
                 <textarea class="form-control" rows="4" id="reportDetails" title="รายละเอียด" #detailsInput></textarea>
             </div>
             <div class="form-group">
-                <label class="d-flex align-items-center mb-0 image-label">
-                    รูปภาพ
-                    <input type="file" #fileInput (change)="onFileSelected($event)" accept="image/*" hidden
+                <label>รูปภาพ ({{ selectedImages.length }}/{{ MAX_IMAGES }})</label>
+                <div class="multi-image-grid" *ngIf="selectedImages.length > 0">
+                    <div class="image-preview-box" *ngFor="let img of selectedImages; let i = index">
+                        <img [src]="img" alt="Preview" class="preview-img clickable" (click)="openImagePreview(img)">
+                        <span class="material-symbols-outlined close-icon" (click)="removeAddImage(i)">close</span>
+                    </div>
+                </div>
+                <div class="edit-image-upload" *ngIf="selectedImages.length < MAX_IMAGES" (click)="fileInput.click()">
+                    <input type="file" #fileInput (change)="onFileSelected($event)" accept="image/*" multiple hidden
                         title="เลือกรูปภาพ">
-                    <button class="upload-btn with-margin" (click)="fileInput.click()">
-                        <span class="material-symbols-outlined">image</span>
-                        เพิ่มรูปภาพ
-                    </button>
-                </label>
-                <div class="image-preview-box" *ngIf="selectedImage">
-                    <img [src]="selectedImage" alt="Preview" class="preview-img">
-                    <span class="material-symbols-outlined close-icon" (click)="removeImage()">close</span>
+                    <span class="material-symbols-outlined upload-icon">upload</span>
+                    <span>อัพโหลดรูปภาพ ({{ selectedImages.length }}/{{ MAX_IMAGES }})</span>
                 </div>
             </div>
         </div>
         <div class="modal-footer">
-            <button class="submit-btn"
-                (click)="submitReport(subjectInput.value, detailsInput.value)">เพิ่มการแจ้งเรื่อง</button>
+            <button class="submit-btn" [disabled]="isSubmitting"
+                (click)="submitReport(subjectInput.value, detailsInput.value)">
+                {{ isSubmitting ? 'กำลังบันทึก...' : 'เพิ่มการแจ้งเรื่อง' }}
+            </button>
         </div>
     </div>
 </div>
 
 <!-- Report Detail Modal -->
-<div class="modal-overlay" *ngIf="isDetailModalOpen && detailModalData">
+<div class="modal-overlay" *ngIf="isDetailModalOpen && selectedRepair">
     <div class="modal-content detail-modal">
         <div class="modal-header">
             <h2>
-                <span *ngIf="isEditMode">แก้ไข </span>{{ detailModalData.room }}
+                <span *ngIf="isEditMode">แก้ไข </span>ห้อง {{ selectedRepair.room_number }} แจ้งซ่อม
             </h2>
             <button class="close-btn" (click)="closeDetailModal()">
                 <span class="material-symbols-outlined">close</span>
@@ -94,55 +104,94 @@
                     <tr>
                         <td class="label-col">เรื่องที่แจ้ง</td>
                         <td>
-                            <ng-container *ngIf="!isEditMode">{{ detailModalData.subject }}</ng-container>
+                            <ng-container *ngIf="!isEditMode">{{ selectedRepair.title }}</ng-container>
                             <input *ngIf="isEditMode" type="text" class="form-control"
-                                [(ngModel)]="detailModalData.subject" title="เรื่องที่แจ้ง">
+                                [(ngModel)]="editForm.title" title="เรื่องที่แจ้ง">
                         </td>
                     </tr>
                     <tr>
                         <td class="label-col">รายละเอียด</td>
                         <td>
-                            <ng-container *ngIf="!isEditMode">{{ detailModalData.details }}</ng-container>
+                            <ng-container *ngIf="!isEditMode">{{ selectedRepair.description || '-' }}</ng-container>
                             <textarea *ngIf="isEditMode" class="form-control" rows="3"
-                                [(ngModel)]="detailModalData.details" title="รายละเอียด"></textarea>
+                                [(ngModel)]="editForm.description" title="รายละเอียด"></textarea>
                         </td>
                     </tr>
                     <tr>
                         <td class="label-col">รูปภาพ</td>
                         <td>
-                            <div class="detail-image-box" *ngIf="detailModalData.image && !isEditMode">
-                                <img [src]="detailModalData.image" alt="Report Image">
+                            <div class="multi-image-grid" *ngIf="!isEditMode && getRequestImages(selectedRepair).length > 0">
+                                <div class="detail-image-box clickable" *ngFor="let img of getRequestImages(selectedRepair)"
+                                    (click)="openImagePreview(getImageUrl(img))">
+                                    <img [src]="getImageUrl(img)" alt="Report Image">
+                                </div>
                             </div>
-                            <div class="detail-image-placeholder" *ngIf="!detailModalData.image && !isEditMode">
+                            <div class="detail-image-placeholder" *ngIf="!isEditMode && getRequestImages(selectedRepair).length === 0">
+                                ไม่มีรูปภาพ
                             </div>
 
-                            <div class="edit-image-upload" *ngIf="isEditMode" (click)="editFileInput.click()">
-                                <input type="file" #editFileInput
-                                    (change)="onFileSelected($event); detailModalData.image = selectedImage"
-                                    accept="image/*" hidden title="อัพโหลดรูปภาพ">
-                                <span class="material-symbols-outlined upload-icon">upload</span>
-                                <span>อัพโหลดรูปภาพ</span>
-                                <img *ngIf="detailModalData.image" [src]="detailModalData.image" alt="Preview"
-                                    class="edit-preview-img">
-                            </div>
+                            <ng-container *ngIf="isEditMode">
+                                <div class="multi-image-grid" *ngIf="totalEditImages > 0">
+                                    <div class="image-preview-box" *ngFor="let img of editForm.retainedImages; let i = index">
+                                        <img [src]="getImageUrl(img)" alt="Preview" class="preview-img clickable"
+                                            (click)="openImagePreview(getImageUrl(img))">
+                                        <span class="material-symbols-outlined close-icon" (click)="removeRetainedImage(i)">close</span>
+                                    </div>
+                                    <div class="image-preview-box" *ngFor="let img of editForm.newImages; let i = index">
+                                        <img [src]="img" alt="Preview" class="preview-img clickable"
+                                            (click)="openImagePreview(img)">
+                                        <span class="material-symbols-outlined close-icon" (click)="removeNewEditImage(i)">close</span>
+                                    </div>
+                                </div>
+                                <div class="edit-image-upload" *ngIf="totalEditImages < MAX_IMAGES" (click)="editFileInput.click()">
+                                    <input type="file" #editFileInput (change)="onFileSelected($event)"
+                                        accept="image/*" multiple hidden title="อัพโหลดรูปภาพ">
+                                    <span class="material-symbols-outlined upload-icon">upload</span>
+                                    <span>อัพโหลดรูปภาพ ({{ totalEditImages }}/{{ MAX_IMAGES }})</span>
+                                </div>
+                            </ng-container>
                         </td>
                     </tr>
                     <tr>
                         <td class="label-col">สถานะ</td>
-                        <td class="status-warning">{{ detailModalData.status }}</td>
+                        <td class="status-text" [ngClass]="selectedRepair.status">{{ getStatusText(selectedRepair.status) }}</td>
+                    </tr>
+                    <tr *ngIf="selectedRepair.admin_comment">
+                        <td class="label-col">หมายเหตุจากผู้ดูแล</td>
+                        <td>{{ selectedRepair.admin_comment }}</td>
+                    </tr>
+                    <tr *ngIf="getCompletionImages(selectedRepair).length > 0">
+                        <td class="label-col">รูปหลังซ่อมเสร็จ</td>
+                        <td>
+                            <div class="multi-image-grid">
+                                <div class="detail-image-box clickable" *ngFor="let img of getCompletionImages(selectedRepair)"
+                                    (click)="openImagePreview(getImageUrl(img))">
+                                    <img [src]="getImageUrl(img)" alt="Completion Proof">
+                                </div>
+                            </div>
+                        </td>
                     </tr>
                     <tr>
                         <td class="label-col">วันที่แจ้ง</td>
-                        <td>{{ detailModalData.date }}</td>
+                        <td>{{ selectedRepair.created_at | date:'dd/MM/yyyy HH:mm' }}</td>
                     </tr>
                     <tr>
                         <td class="label-col">แจ้งโดย</td>
                         <td>
                             <div class="reporter-info">
-                                <div class="reporter-avatar"></div>
+                                <img *ngIf="selectedRepair.tenant_profile_picture; else defaultReporterAvatar"
+                                    class="reporter-avatar-img"
+                                    [src]="getImageUrl(selectedRepair.tenant_profile_picture)"
+                                    [alt]="selectedRepair.tenant_name || 'ผู้เช่า'">
+                                <ng-template #defaultReporterAvatar>
+                                    <div class="reporter-avatar"></div>
+                                </ng-template>
                                 <div class="reporter-details">
-                                    <div class="reporter-name">{{ detailModalData.reportedBy.name }}</div>
-                                    <div class="reporter-room">{{ detailModalData.reportedBy.room }}</div>
+                                    <div class="reporter-name">{{ selectedRepair.tenant_name || 'ผู้เช่า' }}</div>
+                                    <div class="reporter-room">
+                                        ผู้เช่าห้อง {{ selectedRepair.room_number }} {{ selectedRepair.tenant_phone || '' }}
+                                        <span *ngIf="selectedRepair.tenant_email"> · {{ selectedRepair.tenant_email }}</span>
+                                    </div>
                                 </div>
                             </div>
                         </td>
@@ -151,9 +200,17 @@
             </table>
         </div>
         <div class="modal-footer">
-            <button *ngIf="!isEditMode" class="edit-btn" (click)="editReport()">แก้ไข</button>
+            <button *ngIf="!isEditMode && selectedRepair.status === 'pending'" class="edit-btn" (click)="editReport()">แก้ไข</button>
             <button *ngIf="isEditMode" class="cancel-btn" (click)="cancelEdit()">ยกเลิก</button>
-            <button *ngIf="isEditMode" class="submit-btn" (click)="saveEdit()">ยืนยัน</button>
+            <button *ngIf="isEditMode" class="submit-btn" [disabled]="isSubmitting" (click)="saveEdit()">ยืนยัน</button>
         </div>
     </div>
+</div>
+
+<!-- Image Lightbox -->
+<div class="image-lightbox-overlay" *ngIf="previewImageUrl" (click)="closeImagePreview()">
+    <button class="lightbox-close-btn" type="button" (click)="closeImagePreview()">
+        <span class="material-symbols-outlined">close</span>
+    </button>
+    <img [src]="previewImageUrl" alt="Full Preview" class="lightbox-image" (click)="$event.stopPropagation()">
 </div>

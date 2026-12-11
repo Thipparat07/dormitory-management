@@ -46,13 +46,19 @@
                         <button class="btn-orange" (click)="manageDorm(dorm.id)">
                             <span class="material-symbols-outlined">domain</span> จัดการหอ
                         </button>
-                        <button class="btn-green">
+                        <button class="btn-green" (click)="viewBills(dorm.id)">
                             <span class="material-symbols-outlined">request_quote</span> ดูบิล
                         </button>
-                        <button class="btn-red">
-                            <span class="material-symbols-outlined">payments</span> จ่ายบิล
+                        <button class="btn-red" (click)="payBills(dorm.id)">
+                            <span class="material-symbols-outlined">payments</span> รับชำระเงิน
                         </button>
                     </div>
+                </div>
+
+                <!-- กรณีไม่มีข้อมูลหอพัก -->
+                <div class="empty-dorm" *ngIf="dormitories.length === 0">
+                    <span class="material-symbols-outlined empty-icon">domain</span>
+                    <p>คุณยังไม่ได้เพิ่มหอพักหรือตึกใดๆ</p>
                 </div>
             </div>
 

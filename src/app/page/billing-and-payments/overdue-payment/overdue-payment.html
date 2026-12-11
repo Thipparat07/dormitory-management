@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="th">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>แจ้งชำระเงิน</title>
     <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
 </head>
@@ -13,34 +13,94 @@
     <header class="navbar">
         <div class="navbar-content">
             <div class="bill-title">
-                ยอดค้างชำระ {{ bill?.total }} บาท
+                ยอดที่ต้องชำระ {{ bill?.total || '0' }} บาท
             </div>
             <div class="close-btn" (click)="close()">
-                <span class="material-symbols-outlined">
-                    close
-                </span>
+                <span class="material-symbols-outlined">close</span>
                 ปิด
             </div>
         </div>
     </header>
 
     <div class="container">
-        <div class="bank-card">
-            <div class="card-header">
-                เลือกบัญชีธนาคารที่โอนเงิน
+        <div class="payment-wrapper">
+            <!-- Section 1: บัญชีธนาคารสำหรับโอนเงิน -->
+            <div class="bank-card">
+                <div class="card-header">
+                    1. โอนเงินเข้าบัญชีธนาคารของหอพัก
+                </div>
+                <div class="card-body">
+                    <div *ngIf="isLoading" class="empty-note">
+                        กำลังโหลดบัญชีธนาคาร...
+                    </div>
+
+                    <div *ngIf="!isLoading && bankAccounts.length === 0" class="empty-note">
+                        หอพักยังไม่ได้เพิ่มข้อมูลบัญชีธนาคาร (สามารถแนบหลักฐานการโอนด้านล่างได้)
+                    </div>
+
+                    <div class="bank-info" *ngFor="let bank of bankAccounts">
+                        <img [src]="getBankLogo(bank.bank_name)" [alt]="bank.bank_name" class="bank-logo">
+                        <div class="account-details">
+                            <div class="account-branch">{{ bank.bank_name }}</div>
+                            <div class="account-number-row">
+                                <span class="account-label">เลขที่บัญชี</span>
+                                <span class="account-number">{{ bank.account_number }}</span>
+                                <button type="button" class="copy-account-btn" title="คัดลอกเลขที่บัญชี"
+                                    (click)="copyAccountNumber(bank.account_number)">
+                                    <span class="material-symbols-outlined">content_copy</span>
+                                    คัดลอก
+                                </button>
+                            </div>
+                            <div class="account-name">ชื่อบัญชี {{ bank.account_name }}</div>
+                        </div>
+                    </div>
+                </div>
             </div>
-            <div class="card-body">
-                <div class="bank-info">
-                    <img src="assets/image/logo_bank.png" alt="KBank" class="bank-logo">
-                    <div class="account-details">
-                        <div class="account-number">5147896312</div>
-                        <div class="account-name">ชื่อบัญชี มนตรี นามมณี</div>
-                        <div class="account-branch">ธนาคารกสิกรไทย สาขา มหาสารคาม</div>
-                        <button class="select-account-btn" (click)="selectAccount()">เลือกบัญชีนี้</button>
+
+            <!-- Section 2: แนบหลักฐานการโอนเงิน -->
+            <div class="bank-card">
+                <div class="card-header">
+                    2. แนบหลักฐานการโอนเงิน (สลิป)
+                </div>
+                <div class="card-body">
+                    <input type="file" #slipInput id="slipFileInput" (change)="onFileSelected($event)"
+                        accept="image/jpeg,image/png,image/webp" hidden>
+
+                    <div class="slip-preview-box" *ngIf="imagePreview">
+                        <img [src]="imagePreview" alt="Transfer Proof" class="slip-preview-img"
+                            (click)="openSlipLightbox()" title="คลิกเพื่อดูรูปขนาดใหญ่">
+                        <button type="button" class="remove-slip-btn" (click)="removeSlipPreview()" title="ลบรูปสลิป">
+                            <span class="material-symbols-outlined">close</span>
+                        </button>
+                    </div>
+
+                    <div class="slip-upload-dropzone" *ngIf="!imagePreview" (click)="slipInput.click()">
+                        <span class="material-symbols-outlined upload-icon">cloud_upload</span>
+                        <span>คลิกเพื่อเลือกรูปสลิปการโอนเงิน</span>
+                        <span class="upload-subtext">รองรับไฟล์ PNG, JPG, WEBP ขนาดไม่เกิน 5 MB</span>
+                    </div>
+
+                    <div class="upload-actions">
+                        <button *ngIf="imagePreview" type="button" class="change-slip-btn"
+                            (click)="slipInput.click()" [disabled]="isSubmitting">
+                            เปลี่ยนรูปสลิป
+                        </button>
+                        <button type="button" class="confirm-payment-btn"
+                            (click)="confirmUpload()" [disabled]="!imagePreview || isSubmitting">
+                            {{ isSubmitting ? 'กำลังส่งหลักฐาน...' : 'ยืนยันการแจ้งชำระเงิน' }}
+                        </button>
                     </div>
                 </div>
             </div>
         </div>
+    </div>
+
+    <!-- Slip Lightbox -->
+    <div class="image-lightbox-overlay" *ngIf="previewLightboxUrl" (click)="closeSlipLightbox()">
+        <button class="lightbox-close-btn" type="button" (click)="closeSlipLightbox()">
+            <span class="material-symbols-outlined">close</span>
+        </button>
+        <img [src]="previewLightboxUrl" alt="Full Slip Preview" class="lightbox-image" (click)="$event.stopPropagation()">
     </div>
 </body>
 

@@ -9,7 +9,7 @@
     </div>
 
     <div class="summary-section">
-        <div class="summary-card">
+        <div class="summary-card" (click)="setStatusFilter('overdue')" [style.outline]="statusFilter === 'overdue' ? '2px solid #f13d2f' : 'none'" style="cursor: pointer;">
             <div class="summary-info">
                 <div class="amount"><span class="number">{{overdueRoomCount}}</span> ห้อง</div>
                 <div class="label">ค้างชำระ</div>
@@ -20,7 +20,7 @@
         </div>
 
         <!-- Pending Approval -->
-        <div class="summary-card">
+        <div class="summary-card" (click)="setStatusFilter('pending')" [style.outline]="statusFilter === 'pending' ? '2px solid #ff9800' : 'none'" style="cursor: pointer;">
             <div class="summary-info">
                 <div class="amount"><span class="number">{{ pendingRoomCount }}</span> ห้อง</div>
                 <div class="label">รออนุมัติ</div>
@@ -30,9 +30,20 @@
             </div>
         </div>
 
+        <!-- Occupied -->
+        <div class="summary-card" (click)="setStatusFilter('occupied')" [style.outline]="statusFilter === 'occupied' ? '2px solid #2e7d32' : 'none'" style="cursor: pointer;">
+            <div class="summary-info">
+                <div class="amount"><span class="number">{{ occupiedRoomCount }}</span> ห้อง</div>
+                <div class="label">มีผู้เช่า</div>
+            </div>
+            <div class="summary-icon green-icon">
+                <span class="material-symbols-outlined">person</span>
+            </div>
+        </div>
+
         <!-- Vacant -->
 
-        <div class="summary-card">
+        <div class="summary-card" (click)="setStatusFilter('vacant')" [style.outline]="statusFilter === 'vacant' ? '2px solid #7e57c2' : 'none'" style="cursor: pointer;">
             <div class="summary-info">
                 <div class="amount"><span class="number">{{vacantRoomCount}}</span> ห้อง</div>
                 <div class="label">ห้องว่าง</div>
@@ -41,6 +52,13 @@
                 <span class="material-symbols-outlined">door_open</span>
             </div>
         </div>
+    </div>
+
+    <div style="text-align: center; margin-bottom: 20px;" *ngIf="statusFilter !== 'all'">
+        <button type="button" (click)="setStatusFilter('all')"
+            style="background: #f1f3f5; border: 1px solid #ced4da; color: #333; padding: 6px 14px; border-radius: 999px; cursor: pointer; font-family: inherit; font-size: 0.85rem;">
+            แสดงห้องทั้งหมด (ล้างตัวกรอง)
+        </button>
     </div>
 
     <!-- Loading State -->

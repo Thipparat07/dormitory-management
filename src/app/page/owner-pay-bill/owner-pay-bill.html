@@ -1,0 +1,179 @@
+<app-header-owner [dormId]="dormId" activeTab="pay-bill"></app-header-owner>
+
+<div class="pay-bill-container">
+  <!-- Search Box -->
+  <div class="section-box">
+    <h2 class="section-title">กรุณาพิมพ์หมายเลขห้องที่ต้องการรับชำระเงิน</h2>
+    <div class="search-box">
+      <span class="material-symbols-outlined search-icon">search</span>
+      <input type="text" [(ngModel)]="searchQuery" (input)="buildRoomGroups()" placeholder="ค้นหาตามหมายเลขห้อง">
+    </div>
+  </div>
+
+  <!-- Unpaid Rooms List -->
+  <div class="section-box">
+    <div class="list-header">รายการห้องค้างชำระ {{ roomGroups.length }} ห้อง</div>
+
+    <div class="list-body">
+      <div *ngIf="isLoading" class="empty-state">กำลังโหลดรายการห้องค้างชำระ...</div>
+      <div *ngIf="!isLoading && roomGroups.length === 0" class="empty-state">
+        <span class="material-symbols-outlined" style="font-size: 2.5rem; color: #bbb; margin-bottom: 8px;">receipt_long</span>
+        <span>ไม่มีห้องค้างชำระ</span>
+      </div>
+
+      <div class="room-card" *ngFor="let group of roomGroups">
+        <div class="room-card-header">
+          <span class="room-label">{{ group.room_number }}</span>
+          <button class="detail-badge-btn" (click)="toggleExpand(group)">
+            {{ group.expanded ? 'ซ่อน' : 'รายละเอียด' }}
+          </button>
+        </div>
+
+        <!-- Level 1: Collapsed Room Summary -->
+        <div class="room-summary" *ngIf="!group.expanded" (click)="toggleExpand(group)">
+          <span>ค้างชำระทั้งหมด <strong>{{ formatAmount(group.totalUnpaid) }}</strong> บาท ( {{ group.bills.length }} บิล )</span>
+          <span class="pending-badge" *ngIf="group.pendingCount > 0">รอตรวจสอบสลิป {{ group.pendingCount }} บิล</span>
+        </div>
+
+        <!-- Level 2: Expanded Room -> Compact Monthly Bill Cards -->
+        <div class="expanded-bills" *ngIf="group.expanded">
+          <div class="bill-panel" *ngFor="let bill of group.bills">
+            <div class="bill-panel-header">
+              <div class="bill-month-left">
+                <span class="material-symbols-outlined unpaid-dot" *ngIf="bill.status === 'unpaid'">cancel</span>
+                <span class="material-symbols-outlined pending-dot" *ngIf="bill.status === 'pending'">schedule</span>
+                <span>เดือน {{ getMonthLabel(bill.month_year) }}</span>
+                <span class="bill-status-pill" [ngClass]="getBillStatusClass(bill)">
+                  {{ getBillStatusLabel(bill) }}
+                </span>
+              </div>
+              <button class="detail-badge-btn" (click)="toggleBillDetail(bill.id)">
+                {{ isBillExpanded(bill.id) ? 'ซ่อนบิล' : 'รายละเอียดบิล' }}
+              </button>
+            </div>
+
+            <!-- Level 2a: Compact Bill Summary -->
+            <div class="bill-compact-summary" *ngIf="!isBillExpanded(bill.id)" (click)="toggleBillDetail(bill.id)">
+              <span>ยอดค้างชำระ <strong>{{ formatAmount(bill.total) }}</strong> บาท</span>
+              <span class="pending-note" *ngIf="bill.status === 'pending'"> (แนบสลิปแล้ว - รอตรวจสอบ)</span>
+            </div>
+
+            <!-- Level 2b: Full Bill Details + Cash Input -->
+            <ng-container *ngIf="isBillExpanded(bill.id)">
+              <table class="bill-table">
+                <thead>
+                  <tr>
+                    <th>รายการ</th>
+                    <th class="right">จำนวนเงิน (บาท)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>ค่าเช่าห้อง (Room rate) {{ bill.room_number }} เดือน {{ getRoomRateMonth(bill) }}</td>
+                    <td class="right">{{ formatAmount(bill.room_rate) }}</td>
+                  </tr>
+                  <tr *ngIf="+bill.water_cost > 0">
+                    <td>
+                      ค่าน้ำ (Water rate) เดือน {{ getUtilityMonth(bill) }}
+                      <span *ngIf="bill.water_previous !== null && bill.water_previous !== undefined">
+                        ({{ formatAmount(bill.water_previous) }} - {{ formatAmount(bill.water_current) }} = {{ formatAmount(bill.water_unit) }} ยูนิต)
+                      </span>
+                      <span *ngIf="bill.water_previous === null || bill.water_previous === undefined">
+                        ({{ formatAmount(bill.water_unit) }} ยูนิต)
+                      </span>
+                    </td>
+                    <td class="right">{{ formatAmount(bill.water_cost) }}</td>
+                  </tr>
+                  <tr *ngIf="+bill.electricity_cost > 0">
+                    <td>
+                      ค่าไฟฟ้า (Electrical rate) เดือน {{ getUtilityMonth(bill) }}
+                      <span *ngIf="bill.electricity_previous !== null && bill.electricity_previous !== undefined">
+                        ({{ formatAmount(bill.electricity_previous) }} - {{ formatAmount(bill.electricity_current) }} = {{ formatAmount(bill.electricity_unit) }} ยูนิต)
+                      </span>
+                      <span *ngIf="bill.electricity_previous === null || bill.electricity_previous === undefined">
+                        ({{ formatAmount(bill.electricity_unit) }} ยูนิต)
+                      </span>
+                    </td>
+                    <td class="right">{{ formatAmount(bill.electricity_cost) }}</td>
+                  </tr>
+                  <tr *ngIf="+bill.furniture_fee > 0">
+                    <td>ค่าเฟอร์นิเจอร์ (Furniture fee)</td>
+                    <td class="right">{{ formatAmount(bill.furniture_fee) }}</td>
+                  </tr>
+                  <tr *ngFor="let srv of bill.services">
+                    <td>{{ srv.service_name }}</td>
+                    <td class="right">{{ formatAmount(srv.amount) }}</td>
+                  </tr>
+                  <tr class="total-row">
+                    <td>รวม</td>
+                    <td class="right">{{ formatAmount(bill.total) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <!-- แจ้งชำระเงิน / หลักฐานการโอน -->
+              <div class="slip-section" *ngIf="bill.payment_image">
+                <div class="slip-heading">แจ้งชำระเงิน</div>
+                <table class="slip-table">
+                  <tr>
+                    <td class="slip-label">โดย ผู้เช่า</td>
+                    <td>
+                      <div>{{ bill.tenant_name || '-' }}</div>
+                      <div class="slip-subtext" *ngIf="bill.tenant_phone">
+                        <span class="material-symbols-outlined phone-icon">call</span>
+                        {{ bill.tenant_phone }}
+                      </div>
+                    </td>
+                  </tr>
+                  <tr *ngIf="bill.payment_uploaded_at">
+                    <td class="slip-label">วันที่แจ้งโอน</td>
+                    <td>{{ bill.payment_uploaded_at | date:'dd/MM/yyyy HH:mm' }}</td>
+                  </tr>
+                  <tr>
+                    <td class="slip-label">หลักฐานการโอน</td>
+                    <td>
+                      <img [src]="getSlipImageUrl(bill.payment_image)" alt="Payment Slip" class="slip-image"
+                        (click)="openSlipPreview(bill.payment_image)" title="คลิกเพื่อดูรูปขนาดใหญ่">
+                    </td>
+                  </tr>
+                </table>
+              </div>
+
+              <div class="cash-box" *ngIf="bill.status === 'unpaid'">
+                <label>รับเงิน (บาท)</label>
+                <input type="number" min="0" [(ngModel)]="receivedAmountMap[bill.id]" placeholder="0">
+                <div class="change-text">เงินทอน {{ formatAmount(getChange(bill)) }} บาท</div>
+              </div>
+
+              <div class="bill-panel-footer">
+                <span>ยอดค้างชำระ {{ formatAmount(bill.total) }} บาท</span>
+                <div class="footer-actions">
+                  <ng-container *ngIf="bill.status === 'pending'">
+                    <button class="reject-btn" (click)="verifySlip(bill, 'unpaid')" [disabled]="isProcessing">
+                      ปฏิเสธสลิป
+                    </button>
+                    <button class="pay-btn" (click)="verifySlip(bill, 'paid')" [disabled]="isProcessing">
+                      ยืนยันการชำระเงิน
+                    </button>
+                  </ng-container>
+                  <button *ngIf="bill.status === 'unpaid'" class="pay-btn" (click)="payBill(bill)" [disabled]="isProcessing">
+                    จ่ายค่าห้อง
+                  </button>
+                </div>
+              </div>
+            </ng-container>
+          </div>
+
+          <div class="room-expanded-footer">
+            <ng-container *ngIf="group.pendingCount === group.bills.length; else mixedFooter">
+              รอการยืนยัน ( {{ group.pendingCount }} บิล )
+            </ng-container>
+            <ng-template #mixedFooter>
+              ค้างชำระทั้งหมด <strong>{{ formatAmount(group.totalUnpaid) }}</strong> บาท ( {{ group.bills.length }} บิล<span *ngIf="group.pendingCount > 0"> · รอตรวจสอบสลิป {{ group.pendingCount }} บิล</span> )
+            </ng-template>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

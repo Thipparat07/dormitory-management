@@ -12,7 +12,7 @@
     align-items: center;
     background-color: #f5f5f5;
     min-height: 100vh;
-    padding-top: 100px;
+    padding-top: 80px;
     padding-bottom: 40px;
     gap: 30px;
     padding-left: 5%;
@@ -28,7 +28,7 @@
     @media (max-width: 768px) {
         padding-left: 20px;
         padding-right: 20px;
-        padding-top: 80px;
+        padding-top: 70px;
     }
 }
 
@@ -86,11 +86,10 @@
 
             p {
                 font-size: clamp(24px, 5vw, 35px);
-                color: white;
+                color: #2c2c2c;
                 margin: 0;
                 font-weight: bold;
                 line-height: 1.2;
-                text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
             }
         }
 
@@ -245,6 +244,22 @@
                 }
             }
         }
+
+        .empty-dorm {
+            text-align: center;
+            padding: 40px 0;
+            color: #999;
+
+            .empty-icon {
+                font-size: 4rem;
+                margin-bottom: 15px;
+                opacity: 0.3;
+            }
+
+            p {
+                font-size: 1.2rem;
+            }
+        }
     }
 
     .card-footer {
@@ -326,5 +341,31 @@
         .card-footer {
             padding: 20px;
         }
+    }
+}
+
+@media (max-width: 480px) {
+    .dorm-card .dorm-list-container .dorm-item .info-section .name-status-wrapper .dorm-name {
+        font-size: 1.25rem;
+    }
+
+    .dorm-card .dorm-list-container .dorm-item .action-buttons {
+        flex-wrap: wrap;
+        gap: 8px;
+
+        button {
+            flex: 1 1 auto;
+            justify-content: center;
+            white-space: nowrap;
+            padding: 10px 12px;
+            font-size: 0.92rem;
+        }
+    }
+
+    .dorm-card .card-footer .btn-add-building {
+        width: 100%;
+        font-size: 1rem;
+        white-space: nowrap;
+        padding: 12px 16px;
     }
 }

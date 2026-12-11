@@ -1,10 +1,11 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import { Constants } from '../../../config/constants';
 
 export interface Dormitory {
   id: number;
+  tenant_id?: number;
   name: string;
   address: string;
   phone: string;
@@ -95,6 +96,7 @@ export interface MyDormitoryResponse {
 export class Tenant {
   private constants = inject(Constants);
   private http = inject(HttpClient);
+  cachedDormitories: Dormitory[] | null = null;
 
   constructor() { }
 
@@ -102,6 +104,10 @@ export class Tenant {
     return this.http.get<DormitoryResponse>(
       this.constants.API_ENDPOINT + '/api/tenants/my-dormitories',
       { withCredentials: true }
+    ).pipe(
+      tap((res) => {
+        this.cachedDormitories = res?.data ?? [];
+      })
     );
   }
 
@@ -146,9 +152,25 @@ export class Tenant {
     );
   }
 
-  removeTenant(dormId: number, tenantId: number): Observable<any> {
+  rejectRequest(dormId: number, tenantId: number): Observable<any> {
+    return this.http.put<any>(
+      this.constants.API_ENDPOINT + `/api/tenants/${dormId}/join-requests/${tenantId}/reject`,
+      {},
+      { withCredentials: true }
+    );
+  }
+
+  cancelMyJoinRequest(tenantId: number): Observable<any> {
     return this.http.delete<any>(
-      this.constants.API_ENDPOINT + `/api/tenants/${dormId}/remove/${tenantId}`,
+      this.constants.API_ENDPOINT + `/api/tenants/join-requests/${tenantId}`,
+      { withCredentials: true }
+    );
+  }
+
+  removeTenant(dormId: number, tenantId: number, force: boolean = false): Observable<any> {
+    const query = force ? '?force=true' : '';
+    return this.http.delete<any>(
+      this.constants.API_ENDPOINT + `/api/tenants/${dormId}/remove/${tenantId}${query}`,
       { withCredentials: true }
     );
   }

@@ -9,8 +9,52 @@
 
   <ng-container *ngIf="!isLoading">
     <div class="content-container">
-      <div class="page-title-section">
-        <h2>ค่าน้ำ / ค่าไฟ / ค่าบริการอื่นๆ</h2>
+      <div class="page-header">
+        <div>
+          <h2>ตั้งค่าค่าน้ำ ค่าไฟ และค่าเฟอร์นิเจอร์</h2>
+          <p class="page-subtitle">อัตราค่าน้ำ-ค่าไฟใช้ร่วมกันทั้งหอพัก ส่วนค่าเฟอร์นิเจอร์สามารถกำหนดแยกตามห้องได้</p>
+        </div>
+      </div>
+
+      <!-- Global Utility Rates (Dormitory-wide) -->
+      <div class="global-rates-section">
+        <div class="rate-summary-card water-card" (click)="openGlobalUtilityModal('water')">
+          <div class="rate-card-left">
+            <div class="rate-icon-box water-icon">
+              <span class="material-symbols-outlined">water_drop</span>
+            </div>
+            <div>
+              <div class="rate-label">ค่าน้ำประปา (ทั้งหอพัก)</div>
+              <div class="rate-value">{{ currentWaterRate | number:'1.2-2' }} <span>บาท / ยูนิต</span></div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-water">
+            <span class="material-symbols-outlined">edit</span>
+            แก้ไขค่าน้ำ
+          </button>
+        </div>
+
+        <div class="rate-summary-card electric-card" (click)="openGlobalUtilityModal('electric')">
+          <div class="rate-card-left">
+            <div class="rate-icon-box electric-icon">
+              <span class="material-symbols-outlined">bolt</span>
+            </div>
+            <div>
+              <div class="rate-label">ค่าไฟฟ้า (ทั้งหอพัก)</div>
+              <div class="rate-value">{{ currentElectricRate | number:'1.2-2' }} <span>บาท / ยูนิต</span></div>
+            </div>
+          </div>
+          <button type="button" class="btn btn-electric">
+            <span class="material-symbols-outlined">edit</span>
+            แก้ไขค่าไฟ
+          </button>
+        </div>
+      </div>
+
+      <!-- Per-Room Furniture Section -->
+      <div class="section-heading">
+        <h3>กำหนดค่าเฟอร์นิเจอร์รายห้อง</h3>
+        <span class="section-hint">คลิกที่การ์ดห้องเพื่อเลือก หรือกดแก้ไขรายห้องได้ทันที</span>
       </div>
 
       <!-- Search and Filter -->
@@ -29,16 +73,16 @@
           </div>
         </div>
 
-        <div class="select-all-bar row-layout">
+        <div class="select-all-bar">
           <label class="custom-checkbox">
             <input type="checkbox" [(ngModel)]="selectAll" (change)="toggleSelectAll()">
-            <span class="checkmark"></span>
-            เลือกทั้งหมด เพื่อกำหนดค่าบริการ
+            <span>เลือกทั้งหมด ({{ getSelectedCount() }} ห้องที่เลือก)</span>
           </label>
           <div class="assign-action-group">
-            <button class="btn btn-water" (click)="openConfigModal('water', 'bulk')">กำหนดค่าน้ำ</button>
-            <button class="btn btn-electric" (click)="openConfigModal('electric', 'bulk')">กำหนดค่าไฟ</button>
-            <button class="btn btn-furniture" (click)="openConfigModal('furniture', 'bulk')">กำหนดค่าเฟอร์นิเจอร์</button>
+            <button type="button" class="btn btn-furniture" (click)="openConfigModal('furniture', 'bulk')">
+              <span class="material-symbols-outlined">chair</span>
+              กำหนดค่าเฟอร์นิเจอร์ให้ห้องที่เลือก
+            </button>
           </div>
         </div>
       </div>
@@ -48,29 +92,34 @@
         <div class="floor-header">
           <h3 class="floor-title">ชั้นที่ {{ floor.number }}</h3>
           <div class="floor-actions">
-            <button class="btn btn-select-floor" (click)="selectFloor(floor)">เลือกทั้งชั้น</button>
-            <button class="btn btn-deselect-floor" (click)="deselectFloor(floor)">ไม่เลือก</button>
+            <button type="button" class="btn btn-select-floor" (click)="selectFloor(floor)">เลือกทั้งชั้น</button>
+            <button type="button" class="btn btn-deselect-floor" (click)="deselectFloor(floor)">ล้างการเลือก</button>
           </div>
         </div>
 
         <div class="rooms-grid">
-          <div class="room-wrapper" *ngFor="let room of floor.rooms">
-            <div class="room-number">{{ room.number }}</div>
-            <div class="room-card" [class.selected]="room.selected" (click)="toggleRoomSelection(room)">
-              <div class="card-half" (click)="$event.stopPropagation(); openConfigModal('water', room)">
-                <div class="rate-type blue-text">ค่าน้ำ</div>
-                <div class="rate-price">{{ room.waterPrice }} บาท/ยูนิต</div>
+          <div class="room-card"
+            *ngFor="let room of floor.rooms"
+            [class.selected]="room.selected"
+            (click)="toggleRoomSelection(room)">
+            <div class="room-card-header">
+              <div class="room-checkbox-wrap">
+                <span class="room-check-box" [class.checked]="room.selected">
+                  <span class="material-symbols-outlined" *ngIf="room.selected">check</span>
+                </span>
+                <span class="room-number">ห้อง {{ room.number }}</span>
               </div>
-              <div class="card-separator"></div>
-              <div class="card-half" (click)="$event.stopPropagation(); openConfigModal('electric', room)">
-                <div class="rate-type red-text">ค่าไฟ</div>
-                <div class="rate-price">{{ room.electricPrice }} บาท/ยูนิต</div>
-              </div>
-              <div class="card-separator"></div>
-              <div class="card-half" (click)="$event.stopPropagation(); openConfigModal('furniture', room)">
-                <div class="rate-type orange-text">ค่าเฟอร์นิเจอร์</div>
-                <div class="rate-price">{{ room.furnitureFee | number }} บาท/เดือน</div>
-              </div>
+              <button type="button"
+                class="room-edit-btn"
+                title="แก้ไขค่าเฟอร์นิเจอร์ห้อง {{ room.number }}"
+                (click)="$event.stopPropagation(); openConfigModal('furniture', room)">
+                <span class="material-symbols-outlined">edit</span>
+              </button>
+            </div>
+
+            <div class="room-card-body">
+              <div class="furniture-label">ค่าเฟอร์นิเจอร์</div>
+              <div class="furniture-price">{{ room.furnitureFee | number }} <span>บาท/เดือน</span></div>
             </div>
           </div>
         </div>
@@ -85,11 +134,11 @@
 </div>
 
 <!-- Config Modal -->
-<div class="modal-overlay" *ngIf="isConfigModalOpen">
-  <div class="modal-container config-modal">
+<div class="modal-overlay" *ngIf="isConfigModalOpen" (click)="closeConfigModal()">
+  <div class="modal-container config-modal" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <h3>กำหนด{{ configType === 'water' ? 'ค่าน้ำ' : (configType === 'electric' ? 'ค่าไฟฟ้า' : 'ค่าเฟอร์นิเจอร์') }}</h3>
-      <button class="close-btn" (click)="closeConfigModal()">
+      <button type="button" class="close-btn" (click)="closeConfigModal()">
         <span class="material-symbols-outlined">close</span>
       </button>
     </div>
@@ -116,28 +165,34 @@
                                             || calcMethod === 'คิดตามจริง (ขั้นต่ำเป็นจำนวนเงิน)'
                                             || calcMethod === 'คิดตามจริง (ขั้นต่ำเป็นยูนิต)'
                                             || calcMethod === 'คิดตามจริง (บวกส่วนต่างจากราคาขั้นต่ำ)'">
-          <label>คิดตามจริง (บาท / ยูนิต)</label>
-          <input type="number" class="form-control" [(ngModel)]="editPrice"
-            title="ราคาค่า{{ configType === 'water' ? 'น้ำ' : 'ไฟฟ้า' }}">
+          <div class="input-with-unit">
+            <input type="number" min="0" class="form-control" [(ngModel)]="editPrice"
+              title="ราคาค่า{{ configType === 'water' ? 'น้ำ' : 'ไฟฟ้า' }}">
+            <span class="unit-suffix">บาท / ยูนิต</span>
+          </div>
         </div>
 
         <div class="form-group" *ngIf="calcMethod === 'คิดตามจริง (ขั้นต่ำเป็นจำนวนเงิน)'
                                             || calcMethod === 'คิดตามจริง (ขั้นต่ำเป็นยูนิต)'
                                             || calcMethod === 'คิดตามจริง (บวกส่วนต่างจากราคาขั้นต่ำ)'">
-          <label>ขั้นต่ำ ({{ calcMethod.includes('ยูนิต') ? 'ยูนิต' : 'บาท' }})</label>
-          <input type="number" class="form-control" [(ngModel)]="editMinPrice" title="ขั้นต่ำ">
+          <div class="input-with-unit">
+            <input type="number" min="0" class="form-control" [(ngModel)]="editMinPrice" title="ขั้นต่ำ">
+            <span class="unit-suffix">ขั้นต่ำ ({{ calcMethod.includes('ยูนิต') ? 'ยูนิต' : 'บาท' }})</span>
+          </div>
         </div>
 
         <div class="form-group" *ngIf="calcMethod === 'เหมาจ่ายรายเดือน' || calcMethod === 'เหมาจ่ายรายหัว' || calcMethod === 'คิดแบบคงที่ต่อเดือน'">
-          <label>{{ calcMethod }} (บาท / {{ calcMethod === 'เหมาจ่ายรายเดือน' ? 'เดือน' : (calcMethod === 'เหมาจ่ายรายหัว' ? 'หัว' : 'เดือน') }})</label>
-          <input type="number" class="form-control" [(ngModel)]="editPrice" title="ราคาแบบเหมา">
+          <div class="input-with-unit">
+            <input type="number" min="0" class="form-control" [(ngModel)]="editPrice" title="ราคาแบบเหมา">
+            <span class="unit-suffix">บาท / เดือน</span>
+          </div>
         </div>
       </div>
     </div>
 
     <div class="modal-footer">
-      <button class="btn btn-cancel" (click)="closeConfigModal()">ยกเลิก</button>
-      <button class="btn btn-save" (click)="saveConfig()">บันทึก</button>
+      <button type="button" class="btn btn-cancel" (click)="closeConfigModal()">ยกเลิก</button>
+      <button type="button" class="btn btn-save" (click)="saveConfig()">บันทึก</button>
     </div>
   </div>
 </div>

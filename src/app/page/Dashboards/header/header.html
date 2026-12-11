@@ -29,25 +29,27 @@
           <span class="material-symbols-outlined">engineering</span>
           แจ้งเรื่อง
         </a>
-        <a href="#" class="nav-item" (click)="featureNotReady(); closeMobileMenu()">
+        <a [routerLink]="['/tenant/compare']" [queryParams]="{room_id: roomId}" class="nav-item"
+          [class.active]="activeTab === 'compare'" (click)="closeMobileMenu()">
           <span class="material-symbols-outlined">compare_arrows</span>
           เปรียบเทียบ
         </a>
       </nav>
 
+      <div class="role-switcher" (click)="$event.stopPropagation()">
+        <a routerLink="/tenant/dashboard" class="role-pill-btn active" (click)="closeMobileMenu()">ผู้เช่า</a>
+        <a routerLink="/owner/dashboard" class="role-pill-btn" (click)="closeMobileMenu()">เจ้าของหอ</a>
+      </div>
+
       <div class="user-profile" (click)="toggleMenu()">
         <div class="profile-circle">
-          <img *ngIf="profilePicture" [src]="profilePicture" alt="Profile" class="profile-img">
+          <img *ngIf="profilePicture" [src]="profilePicture" referrerpolicy="no-referrer" alt="Profile" class="profile-img" (error)="profilePicture = null">
           <span *ngIf="!profilePicture" class="material-symbols-outlined profile-icon">person</span>
         </div>
         <span class="user-name">{{ userName }}</span>
         <span class="material-symbols-outlined">arrow_drop_down</span>
 
         <div class="dropdown-menu user-dropdown" *ngIf="isMenuOpen">
-          <div class="menu-item" routerLink="/owner/dashboard" (click)="closeMobileMenu()">
-            <span class="material-symbols-outlined">admin_panel_settings</span>
-            เจ้าของหอพัก
-          </div>
           <div class="menu-item logout-item" (click)="logout(); closeMobileMenu()">
             <span class="material-symbols-outlined">logout</span>
             ออกจากระบบ

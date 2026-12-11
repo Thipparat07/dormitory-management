@@ -1,0 +1,249 @@
+<app-header-owner [dormId]="dormId" activeTab="billing"></app-header-owner>
+
+<div class="billing-container" *ngIf="!selectedBill">
+  <!-- Section 1: เลือกรอบบิล -->
+  <div class="section-box">
+    <h2 class="section-title">เลือกรอบบิล</h2>
+    <div class="month-picker-wrap">
+      <span class="material-symbols-outlined picker-icon">calendar_month</span>
+      <select class="month-select" [(ngModel)]="selectedMonthPart" (ngModelChange)="onMonthChange()" title="เลือกเดือน">
+        <option *ngFor="let m of monthOptions" [value]="m.value">{{ m.label }}</option>
+      </select>
+      <select class="year-select" [(ngModel)]="selectedYearPart" (ngModelChange)="onMonthChange()" title="เลือกปี">
+        <option *ngFor="let y of yearOptions" [value]="y">{{ y }}</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Section 2: Filter & Search -->
+  <div class="section-box">
+    <h3 class="month-heading">{{ selectedMonthLabel }}</h3>
+    <div class="filter-row">
+      <select [(ngModel)]="statusFilter" (change)="applyFilters()" class="status-select">
+        <option value="all">บิลทั้งหมด</option>
+        <option value="draft">ฉบับร่าง (รอส่งบิล)</option>
+        <option value="no_meter">ยังไม่จดมิเตอร์</option>
+        <option value="unpaid">รอชำระเงิน / ค้างชำระ</option>
+        <option value="pending">รอตรวจสอบสลิป</option>
+        <option value="paid">ชำระเงินแล้ว</option>
+      </select>
+
+      <div class="search-box">
+        <span class="material-symbols-outlined search-icon">search</span>
+        <input type="text" [(ngModel)]="searchQuery" (input)="applyFilters()" placeholder="ค้นหาห้องที่ต้องการ">
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 3: Floor List -->
+  <div class="section-box floor-section">
+    <div class="top-actions" *ngIf="!isLoading && bills.length > 0">
+      <span class="meter-hint" *ngIf="!hasAnyMeteredRoom">
+        กรุณาจดมิเตอร์อย่างน้อย 1 ห้องก่อนส่งบิล
+      </span>
+      <button class="send-bill-btn" (click)="generateAllBills()" [disabled]="isProcessing || draftCount === 0"
+        [title]="!hasAnyMeteredRoom ? 'กรุณาจดมิเตอร์อย่างน้อย 1 ห้องก่อนส่งบิล' : (draftCount === 0 ? 'ส่งบิลของห้องที่จดมิเตอร์ครบแล้ว' : '')"
+        [style.background]="draftCount > 0 ? '#0047ab' : '#6c757d'">
+        {{ isProcessing ? 'กำลังส่งบิล...' : (draftCount > 0 ? 'ส่งบิลทั้งหมด (' + draftCount + ' ห้อง)' : (hasAnyMeteredRoom ? 'ส่งบิลครบแล้ว' : 'ส่งบิลทั้งหมด')) }}
+      </button>
+    </div>
+
+    <div *ngIf="isLoading" class="empty-state">กำลังโหลดรายการบิล...</div>
+    <div *ngIf="!isLoading && floorGroups.length === 0" class="empty-state">
+      ไม่มีข้อมูลบิลในเดือน {{ selectedMonthLabel }}
+    </div>
+
+    <div class="floor-group" *ngFor="let group of floorGroups">
+      <div class="floor-title">ชั้นที่ {{ group.floor }}</div>
+      <div class="room-grid">
+        <div class="room-wrapper" *ngFor="let bill of group.bills" (click)="openBillDetail(bill)">
+          <div class="room-number">{{ bill.room_number }}</div>
+          <div class="room-card" [ngClass]="getStatusClass(bill)">
+            <div class="status-badge">
+              <span *ngIf="bill.status === 'paid'" class="icon-circle paid">฿</span>
+              <span *ngIf="bill.status === 'pending'" class="icon-circle pending">!</span>
+              <span *ngIf="bill.status === 'unpaid'" class="icon-circle unpaid">฿</span>
+              <span *ngIf="bill.status === 'draft'" class="icon-circle draft">
+                <span class="material-symbols-outlined">edit_document</span>
+              </span>
+              <span *ngIf="bill.status === 'no_meter'" class="icon-circle no_meter">
+                <span class="material-symbols-outlined">speed</span>
+              </span>
+            </div>
+            <div class="room-total">{{ formatAmount(bill.total) }} บาท</div>
+            <div class="room-status-sub">{{ getStatusLabel(bill.status, bill) }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Detail & Slip Verification View (Screens 2 & 5) -->
+<div class="detail-overlay" *ngIf="selectedBill">
+  <header class="detail-navbar">
+    <div class="detail-navbar-inner">
+      <div class="detail-title">ห้อง {{ selectedBill.room_number }} เดือน {{ selectedMonthLabel }}</div>
+      <button class="close-btn" (click)="closeBillDetail()">
+        <span class="material-symbols-outlined">close</span>
+        <span>ปิด</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="detail-content">
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="card-heading">รายละเอียดหัวบิล</div>
+        <div class="card-text">{{ selectedBill.tenant_name || '-' }}</div>
+        <div class="card-subtext" *ngIf="selectedBill.tenant_phone">โทร {{ selectedBill.tenant_phone }}</div>
+      </div>
+
+      <div class="info-stack">
+        <div class="info-card row-between">
+          <span>สถานะบิล</span>
+          <span class="status-pill" [ngClass]="getStatusClass(selectedBill)">{{ getStatusLabel(selectedBill.status, selectedBill) }}</span>
+        </div>
+        <div class="info-card row-between" *ngIf="selectedBill.payment_uploaded_at">
+          <span>วันที่รับชำระเงิน</span>
+          <span>{{ selectedBill.payment_uploaded_at | date:'dd/MM/yyyy HH:mm' }}</span>
+        </div>
+        <div class="info-card">
+          <div class="card-subtext">
+            {{ selectedBill.status === 'draft' || selectedBill.status === 'no_meter' ? 'บิลจะถูกส่งให้ผู้เช่า' : 'บิลได้ถูกส่งไปให้ผู้เช่า' }}
+          </div>
+          <div class="tenant-mini">
+            <img *ngIf="selectedBill.tenant_profile_picture"
+              [src]="getSlipImageUrl(selectedBill.tenant_profile_picture)"
+              alt="Tenant Avatar"
+              class="tenant-avatar">
+            <span *ngIf="!selectedBill.tenant_profile_picture" class="material-symbols-outlined avatar-icon">account_circle</span>
+            <div>
+              <div>{{ selectedBill.tenant_name || '-' }}</div>
+              <div class="card-subtext" *ngIf="selectedBill.tenant_phone">{{ selectedBill.tenant_phone }}</div>
+              <div class="card-subtext" *ngIf="selectedBill.tenant_email">{{ selectedBill.tenant_email }}</div>
+              <div class="card-subtext" *ngIf="!selectedBill.tenant_user_id" style="color: #999;">(ยังไม่มีบัญชีผู้ใช้ในระบบ)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- แจ้งชำระเงิน / หลักฐานการโอน (Screen 5) -->
+    <div class="slip-section" *ngIf="selectedBill.payment_image">
+      <div class="slip-heading">แจ้งชำระเงิน</div>
+      <table class="slip-table">
+        <tr>
+          <td class="slip-label">โดย ผู้เช่า</td>
+          <td>
+            <div>{{ selectedBill.tenant_name || '-' }}</div>
+            <div class="card-subtext slip-phone" *ngIf="selectedBill.tenant_phone">
+              <span class="material-symbols-outlined phone-icon">call</span>
+              {{ selectedBill.tenant_phone }}
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td class="slip-label">หลักฐานการโอน</td>
+          <td>
+            <img [src]="getSlipImageUrl(selectedBill.payment_image)" alt="Payment Slip" class="slip-image"
+              (click)="openSlipPreview(selectedBill.payment_image)" title="คลิกเพื่อดูรูปขนาดใหญ่">
+          </td>
+        </tr>
+        <tr *ngIf="selectedBill.status === 'pending'">
+          <td colspan="2" class="slip-cancel-cell">
+            <button class="reject-btn" (click)="changeBillStatus('unpaid')" [disabled]="isProcessing">
+              ยกเลิกการแจ้งชำระเงิน
+            </button>
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- ตารางรายการบิล -->
+    <table class="items-table">
+      <thead>
+        <tr>
+          <th>รายการ</th>
+          <th class="right">จำนวนเงิน (บาท)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>ค่าเช่าห้อง {{ selectedBill.room_number }} เดือน {{ getRoomRateMonth(selectedBill) }}</td>
+          <td class="right">{{ formatAmount(selectedBill.room_rate) }}</td>
+        </tr>
+        <tr>
+          <td>
+            ค่าน้ำประปา เดือน {{ getUtilityMonth(selectedBill) }}
+            <span *ngIf="selectedBill.water_previous !== null && selectedBill.water_previous !== undefined">
+              ({{ formatAmount(selectedBill.water_previous) }} - {{ formatAmount(selectedBill.water_current) }} = {{ formatAmount(selectedBill.water_unit) }} ยูนิต)
+            </span>
+          </td>
+          <td class="right">{{ formatAmount(selectedBill.water_cost) }}</td>
+        </tr>
+        <tr>
+          <td>
+            ค่าไฟฟ้า เดือน {{ getUtilityMonth(selectedBill) }}
+            <span *ngIf="selectedBill.electricity_previous !== null && selectedBill.electricity_previous !== undefined">
+              ({{ formatAmount(selectedBill.electricity_previous) }} - {{ formatAmount(selectedBill.electricity_current) }} = {{ formatAmount(selectedBill.electricity_unit) }} ยูนิต)
+            </span>
+          </td>
+          <td class="right">{{ formatAmount(selectedBill.electricity_cost) }}</td>
+        </tr>
+        <tr *ngIf="+selectedBill.furniture_fee > 0">
+          <td>ค่าเฟอร์นิเจอร์</td>
+          <td class="right">{{ formatAmount(selectedBill.furniture_fee) }}</td>
+        </tr>
+        <tr *ngFor="let srv of displayedServices">
+          <td>{{ srv.service_name }}</td>
+          <td class="right">{{ formatAmount(srv.amount) }}</td>
+        </tr>
+        <tr class="total-row">
+          <td>รวม</td>
+          <td class="right">{{ formatAmount(displayedTotal) }}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="due-reminder" *ngIf="selectedBill.bill_due_date || selectedBill.bill_generation_day">
+      *กรุณาชำระก่อนวันที่ {{ selectedBill.bill_due_date || selectedBill.bill_generation_day }}
+    </div>
+
+    <!-- แจ้งเตือนเมื่อยังไม่จดมิเตอร์ -->
+    <div class="no-meter-banner" *ngIf="selectedBill.status === 'no_meter'">
+      <span>ห้องนี้ยังไม่ได้จดมิเตอร์น้ำ-ไฟในเดือน {{ selectedMonthLabel }} กรุณาจดมิเตอร์ก่อนจึงจะส่งบิลได้</span>
+      <button class="send-bill-btn" (click)="goToMeterReading()">ไปหน้าจดมิเตอร์</button>
+    </div>
+
+    <!-- ค่าบริการอื่นๆ (เพิ่มได้หลายรายการ เช่น ค่าเน็ต, ที่จอดรถ) -->
+    <div class="services-editor" *ngIf="selectedBill.status === 'draft' || selectedBill.status === 'unpaid'">
+      <div class="services-header">
+        <span>ค่าบริการเพิ่มเติม (เช่น ค่าเน็ต, ที่จอดรถ)</span>
+        <button type="button" class="add-service-btn" (click)="addExtraService()">+ เพิ่มรายการ</button>
+      </div>
+
+      <div class="service-row" *ngFor="let srv of extraServices; let i = index">
+        <input type="text" [(ngModel)]="srv.service_name" placeholder="ชื่อรายการ เช่น ค่าเน็ต" class="srv-name-input">
+        <input type="number" min="0" [(ngModel)]="srv.amount" placeholder="จำนวนเงิน (บาท)" class="srv-amt-input">
+        <button type="button" class="remove-service-btn" (click)="removeExtraService(i)">ลบ</button>
+      </div>
+    </div>
+
+    <div class="detail-actions">
+      <button *ngIf="selectedBill.status === 'draft' || selectedBill.status === 'unpaid'" class="send-bill-btn"
+        (click)="regenerateSingleBill()" [disabled]="isProcessing">
+        {{ selectedBill.status === 'draft' ? 'บันทึกและส่งบิลให้ผู้เช่า' : 'บันทึกและอัปเดตบิล' }}
+      </button>
+      <button *ngIf="selectedBill.status === 'pending'" class="approve-btn" (click)="changeBillStatus('paid')" [disabled]="isProcessing">
+        ยืนยันการชำระเงิน
+      </button>
+      <button *ngIf="selectedBill.status === 'unpaid'" class="approve-btn" (click)="changeBillStatus('paid')" [disabled]="isProcessing">
+        บันทึกชำระเงินแล้ว
+      </button>
+      <button *ngIf="selectedBill.status === 'paid'" class="reject-btn" (click)="changeBillStatus('unpaid')" [disabled]="isProcessing">
+        ยกเลิกการชำระเงิน
+      </button>
+    </div>
+  </div>
+</div>

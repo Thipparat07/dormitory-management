@@ -1,4 +1,4 @@
-﻿<app-header-owner [dormId]="dormId" activeTab="booking"></app-header-owner>
+﻿<app-header-owner [dormId]="dormId" activeTab="settings"></app-header-owner>
 
 <div class="content-container">
     <div class="page-title-section">
@@ -33,7 +33,7 @@
             <label class="custom-checkbox">
                 <input type="checkbox" [checked]="selectAll" (change)="toggleAll($event)">
                 <span class="checkmark"></span>
-                เลือกทั้งหมด เพื่อกำหนดค่าเช่าห้อง
+                เลือกทั้งหมด ({{ getSelectedRoomIds().length }} ห้องที่เลือก)
             </label>
             <div class="assign-action">
                 <button class="btn btn-primary" (click)="openAssignModal()">กำหนดประเภทและราคา</button>
@@ -46,7 +46,7 @@
             <h3 class="floor-title">ชั้นที่ {{ floor.number }}</h3>
             <div class="floor-actions">
                 <button class="btn btn-select-floor" (click)="toggleFloor(floor, true)">เลือกทั้งชั้น</button>
-                <button class="btn btn-deselect-floor" (click)="toggleFloor(floor, false)">ไม่เลือก</button>
+                <button class="btn btn-deselect-floor" (click)="toggleFloor(floor, false)">ล้างการเลือก</button>
             </div>
         </div>
 
@@ -55,6 +55,11 @@
                 <div class="room-number">{{ room.number }}</div>
                 <div class="room-card" [class.selected]="room.selected" [class.occupied]="room.status === 'occupied'"
                     (click)="toggleRoom(room)">
+                    <div style="display: flex; justify-content: flex-end; width: 100%; margin-bottom: 4px;">
+                        <span class="material-symbols-outlined" style="font-size: 1.1rem;" [style.color]="room.selected ? '#1976d2' : '#bbb'">
+                            {{ room.selected ? 'check_box' : 'check_box_outline_blank' }}
+                        </span>
+                    </div>
                     <div class="rent-status">{{ room.status === 'occupied' ? 'มีผู้เช่า' : 'ว่าง' }}</div>
                     <div class="room-type-label">{{ room.room_type_name || 'ยังไม่กำหนดประเภท' }}</div>
                     <div class="rent-price">{{ room.price | number }} บาท/เดือน</div>

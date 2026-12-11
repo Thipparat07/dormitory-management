@@ -41,6 +41,47 @@
   }
 }
 
+.role-switcher {
+  display: flex;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.2);
+  padding: 3px;
+  border-radius: 999px;
+  gap: 2px;
+
+  @media (max-width: 850px) {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .role-pill-btn {
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.85);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+    text-align: center;
+
+    @media (max-width: 850px) {
+      flex: 1;
+    }
+
+    &:hover:not(.active) {
+      color: white;
+    }
+
+    &.active {
+      background: white;
+      color: #f13d2f;
+      font-weight: 600;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+  }
+}
+
 .menu-toggle {
   display: none;
   background: none;

@@ -3,7 +3,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 import { Dormitory } from '../../../services/api/dormitory/dormitory';
+import { AuthService } from '../../../services/api/login/auth-service';
 import { HeaderOwner } from '../../Dashboards/header-owner/header-owner';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-dorm-registration',
@@ -51,9 +53,18 @@ export class DormRegistration {
       error: (error) => {
         this.isLoading = false;
         console.error('Error creating dormitory:', error);
-        alert('เกิดข้อผิดพลาดในการบันทึกข้อมูล');
+        Swal.fire({
+          icon: 'error',
+          title: 'เกิดข้อผิดพลาด',
+          text: 'เกิดข้อผิดพลาดในการบันทึกข้อมูล',
+          confirmButtonText: 'ตกลง'
+        });
       },
     });
+  }
+
+  cancel() {
+    this.router.navigate(['/owner/dashboard']);
   }
 
   preventNonNumeric(event: KeyboardEvent) {
@@ -67,7 +78,12 @@ export class DormRegistration {
     this.isMenuOpen = !this.isMenuOpen;
   }
 
+  private authService = inject(AuthService);
+
   logout() {
-    this.router.navigate(['/auth/login']);
+    this.authService.logout().subscribe({
+      next: () => this.router.navigate(['/auth/login']),
+      error: () => this.router.navigate(['/auth/login']),
+    });
   }
 }

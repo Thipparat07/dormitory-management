@@ -1,0 +1,99 @@
+<app-header [roomId]="roomId" activeTab="compare"></app-header>
+
+<div class="compare-container">
+  <div class="header-box">เปรียบเทียบค่าใช้จ่าย</div>
+
+  <div *ngIf="isLoading" class="empty-state">กำลังโหลดข้อมูลสถิติค่าใช้จ่าย...</div>
+  <div *ngIf="!isLoading && rows.length === 0" class="empty-state">
+    ยังไม่มีข้อมูลบิลสำหรับเปรียบเทียบ
+  </div>
+
+  <ng-container *ngIf="!isLoading && rows.length > 0">
+    <!-- 1. ค่าใช้จ่ายรวมทั้งหมด -->
+    <div class="chart-card full-width">
+      <div class="chart-title">ค่าใช้จ่ายรวมทั้งหมด</div>
+      <div class="bar-chart tall">
+        <div class="bar-col" *ngFor="let row of rows">
+          <div class="bar-track">
+            <div class="bar-value">{{ formatNum(row.total) }}</div>
+            <div class="bar-fill total" [style.height.%]="getBarPercent(row.total, 'total')"></div>
+          </div>
+          <div class="bar-label">{{ row.label }}</div>
+        </div>
+      </div>
+
+      <div class="stats-strip">
+        <div class="stat-item">
+          <span class="material-symbols-outlined stat-icon up">arrow_circle_up</span>
+          <span>สูงสุด {{ formatNum(maxTotal) }} บาท</span>
+        </div>
+        <div class="stat-item">
+          <span class="material-symbols-outlined stat-icon down">arrow_circle_down</span>
+          <span>ต่ำสุด {{ formatNum(minTotal) }} บาท</span>
+        </div>
+        <div class="stat-item">
+          <span class="material-symbols-outlined stat-icon avg">bar_chart</span>
+          <span>เฉลี่ย {{ formatNum(averageTotal) }} บาท</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. น้ำประปา (หน่วย & รายจ่าย) -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">การใช้น้ำประปาทั้งหมด (หน่วย)</div>
+        <div class="bar-chart">
+          <div class="bar-col" *ngFor="let row of rows">
+            <div class="bar-track">
+              <div class="bar-value">{{ formatNum(row.waterUnit) }}</div>
+              <div class="bar-fill water-unit" [style.height.%]="getBarPercent(row.waterUnit, 'waterUnit')"></div>
+            </div>
+            <div class="bar-label">{{ row.label }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-title">รายจ่ายการใช้น้ำประปา (บาท)</div>
+        <div class="bar-chart">
+          <div class="bar-col" *ngFor="let row of rows">
+            <div class="bar-track">
+              <div class="bar-value">{{ formatNum(row.waterCost) }}</div>
+              <div class="bar-fill water-cost" [style.height.%]="getBarPercent(row.waterCost, 'waterCost')"></div>
+            </div>
+            <div class="bar-label">{{ row.label }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. ไฟฟ้า (หน่วย & รายจ่าย) -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">การใช้ไฟฟ้าทั้งหมด (หน่วย)</div>
+        <div class="bar-chart">
+          <div class="bar-col" *ngFor="let row of rows">
+            <div class="bar-track">
+              <div class="bar-value">{{ formatNum(row.elecUnit) }}</div>
+              <div class="bar-fill elec-unit" [style.height.%]="getBarPercent(row.elecUnit, 'elecUnit')"></div>
+            </div>
+            <div class="bar-label">{{ row.label }}</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-title">รายจ่ายการใช้ไฟฟ้า (บาท)</div>
+        <div class="bar-chart">
+          <div class="bar-col" *ngFor="let row of rows">
+            <div class="bar-track">
+              <div class="bar-value">{{ formatNum(row.elecCost) }}</div>
+              <div class="bar-fill elec-cost" [style.height.%]="getBarPercent(row.elecCost, 'elecCost')"></div>
+            </div>
+            <div class="bar-label">{{ row.label }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</div>

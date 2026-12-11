@@ -3,6 +3,7 @@
   height: 60px;
   display: flex;
   align-items: center;
+  justify-content: center;
   position: fixed;
   top: 0;
   left: 0;
@@ -11,17 +12,14 @@
   box-sizing: border-box;
   padding: 0 5%;
 
-  @media (min-width: 1400px) {
-    padding: 0 160px;
-  }
-
   @media (max-width: 768px) {
-    padding: 0 20px;
+    padding: 0 16px;
   }
 }
 
 .navbar-content {
   width: 100%;
+  max-width: 780px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -29,7 +27,7 @@
 }
 
 .bill-title {
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   font-weight: 500;
 }
 
@@ -37,118 +35,306 @@
   display: flex;
   align-items: center;
   cursor: pointer;
-  font-size: 1rem;
+  background-color: rgba(255, 255, 255, 0.16);
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 0.9rem;
   gap: 5px;
+  transition: background-color 0.2s;
+
+  .material-symbols-outlined {
+    font-size: 20px;
+  }
 
   &:hover {
-    opacity: 0.8;
-
-    .material-symbols-outlined {
-      font-size: 1.2rem;
-    }
+    background-color: rgba(255, 255, 255, 0.26);
   }
 }
 
 .container {
-  padding-top: 100px;
-  padding-left: 5%;
-  padding-right: 5%;
+  padding: 90px 5% 40px;
   display: flex;
   justify-content: center;
-  background-color: #fcfcfc;
+  background-color: #f5f7fa;
   min-height: 100vh;
   box-sizing: border-box;
 
   @media (max-width: 768px) {
-    padding-top: 80px;
-    padding-left: 20px;
-    padding-right: 20px;
+    padding: 80px 16px 30px;
   }
+}
+
+.payment-wrapper {
+  width: 100%;
+  max-width: 780px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 .bank-card {
   width: 100%;
-  max-width: 800px;
-  min-height: 250px;
   background-color: white;
   border: 1px solid #e0e0e0;
   border-radius: 8px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
 }
 
 .card-header {
-  text-align: center;
-  padding: 20px;
-  border-bottom: none;
-  /* Removed border */
-  font-weight: 500;
-  font-size: 1.3rem;
-  /* Larger font */
-  color: #000;
+  text-align: left;
+  padding: 18px 28px 12px;
+  border-bottom: 1px solid #f0f0f0;
+  font-weight: 600;
+  font-size: 1.1rem;
+  color: #222;
 }
 
 .card-body {
-  padding: 0 40px 40px 40px;
-  /* Adjusted padding */
+  padding: 20px 28px 28px;
+}
+
+.empty-note {
+  text-align: center;
+  padding: 16px;
+  color: #666;
 }
 
 .bank-info {
   display: flex;
-  gap: 30px;
-  /* Increased gap */
-  align-items: flex-start;
+  gap: 24px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid #f3f4f6;
+
+  &:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  @media (max-width: 540px) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
 }
 
 .bank-logo {
-  width: 120px;
-  /* Larger logo */
-  height: 120px;
+  width: 84px;
+  height: 84px;
   object-fit: contain;
-  border-radius: 4px;
-  /* Optional: if the image itself isn't rounded */
+  border-radius: 8px;
+  flex-shrink: 0;
 }
 
 .account-details {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  /* Increased gap */
-  justify-content: center;
-  padding-top: 5px;
-}
-
-.account-number {
-  font-size: 1.2rem;
-  font-weight: 500;
-  color: #333;
-}
-
-.account-name {
-  font-size: 1.1rem;
-  font-weight: 500;
-  /* Bold name */
-  color: #000;
+  gap: 6px;
 }
 
 .account-branch {
-  font-size: 1.1rem;
-  color: #000;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #222;
 }
 
-.select-account-btn {
-  margin-top: 15px;
-  background-color: #5d87b5;
-  /* Verified Steel Blue/Greyish Blue */
-  color: white;
-  border: none;
-  padding: 6px 15px;
+.account-number-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.account-label {
+  color: #666;
+  font-size: 0.95rem;
+}
+
+.account-number {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #1976d2;
+  letter-spacing: 0.4px;
+}
+
+.copy-account-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid #d0d7de;
   border-radius: 4px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.8rem;
+  font-family: inherit;
   cursor: pointer;
-  width: fit-content;
-  font-size: 0.9rem;
-  font-weight: 400;
+  transition: all 0.15s ease;
+
+  .material-symbols-outlined {
+    font-size: 14px;
+  }
 
   &:hover {
-    opacity: 0.9;
+    background: #e2e8f0;
+    color: #0f172a;
   }
+}
+
+.account-name {
+  font-size: 0.95rem;
+  color: #555;
+}
+
+.slip-upload-dropzone {
+  border: 1.5px dashed #b8d0eb;
+  background: #f8fbff;
+  border-radius: 8px;
+  padding: 32px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  color: #4a607a;
+  font-weight: 500;
+  transition: all 0.18s ease;
+
+  &:hover {
+    background: #eef6ff;
+    border-color: #4a90e2;
+    color: #2c6cb0;
+  }
+
+  .upload-icon {
+    font-size: 2.2rem;
+    color: #4a90e2;
+  }
+
+  .upload-subtext {
+    font-size: 0.82rem;
+    font-weight: 400;
+    color: #7a8a9e;
+  }
+}
+
+.slip-preview-box {
+  position: relative;
+  width: fit-content;
+  margin: 0 auto 16px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f8f9fa;
+
+  .slip-preview-img {
+    display: block;
+    max-width: 100%;
+    max-height: 320px;
+    object-fit: contain;
+    cursor: pointer;
+  }
+
+  .remove-slip-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(0, 0, 0, 0.7);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+
+    .material-symbols-outlined {
+      font-size: 18px;
+    }
+
+    &:hover {
+      background: #e53935;
+    }
+  }
+}
+
+.upload-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+
+.change-slip-btn {
+  padding: 10px 18px;
+  border: 1px solid #ced4da;
+  border-radius: 6px;
+  background: #f8f9fa;
+  color: #495057;
+  font-family: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #e9ecef;
+  }
+}
+
+.confirm-payment-btn {
+  padding: 10px 24px;
+  border: none;
+  border-radius: 6px;
+  background: #28a745;
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #218838;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.image-lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.82);
+  z-index: 2100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.lightbox-image {
+  max-width: 90vw;
+  max-height: 90vh;
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+.lightbox-close-btn {
+  position: fixed;
+  top: 18px;
+  right: 22px;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }

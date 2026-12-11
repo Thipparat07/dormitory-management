@@ -27,6 +27,7 @@
   padding: 15px 30px;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   position: relative;
   border-radius: 4px 4px 0 0;
 
@@ -45,6 +46,7 @@
     cursor: pointer;
     font-size: 1rem;
     z-index: 2;
+    order: 2;
 
     &:hover {
       background-color: #2eb82e;
@@ -266,7 +268,7 @@
   left: 0;
   width: 100%;
   height: 100%;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: rgba(0, 0, 0, 0.55);
   display: flex;
   justify-content: center;
   align-items: flex-start;
@@ -275,15 +277,14 @@
 }
 
 .modal-container {
-  background-color: white;
+  background-color: #ffffff;
   width: 600px;
   max-width: 95%;
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: modalFadeIn 0.3s ease-out;
 
   @media (max-width: 768px) {
     width: 100%;
@@ -389,8 +390,11 @@
   }
 
   select {
-    appearance: none;
+    -webkit-appearance: none !important;
+    -moz-appearance: none !important;
+    appearance: none !important;
     background-color: white;
+    padding-right: 36px;
     cursor: pointer;
 
     &.invalid {

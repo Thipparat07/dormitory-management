@@ -4,12 +4,13 @@ import { RouterModule, Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../services/api/login/auth-service';
 import { Tenant, JoinInfoData, JoinInfoRoom } from '../../services/api/tenant/tenant';
+import { Header } from '../Dashboards/header/header';
 import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-join-dormitory',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule],
+  imports: [CommonModule, RouterModule, FormsModule, Header],
   templateUrl: './join-dormitory.html',
   styleUrl: './join-dormitory.scss',
 })

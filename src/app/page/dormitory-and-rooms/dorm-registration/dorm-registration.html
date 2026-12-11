@@ -13,8 +13,9 @@
                 <input type="text" id="dormName" name="name" [(ngModel)]="formData.name" #name="ngModel"
                     placeholder="กรอกชื่อหอพัก" maxlength="100" required>
                 <div class="input-info">
-                    <div class="error-placeholder"></div>
-                    <span class="char-count">{{formData.name.length}}/100</span>
+                    <div *ngIf="name.invalid && (name.dirty || name.touched)" class="error-message">
+                        กรุณากรอกชื่อหอพัก
+                    </div>
                 </div>
             </div>
 
@@ -24,36 +25,53 @@
                     placeholder="กรอกเบอร์โทร (10 หลัก)" pattern="^[0-9]{10}$" (keypress)="preventNonNumeric($event)"
                     maxlength="10" required>
                 <div class="input-info">
+                    <div *ngIf="phone.errors?.['required'] && (phone.dirty || phone.touched)" class="error-message">
+                        กรุณากรอกเบอร์โทรติดต่อหอพัก
+                    </div>
                     <div *ngIf="phone.errors?.['pattern'] && (phone.dirty || phone.touched)" class="error-message">
                         เบอร์โทรศัพท์ต้องเป็นตัวเลข 10 หลัก
                     </div>
-                    <div *ngIf="!phone.errors?.['pattern']" class="error-placeholder"></div>
-                    <span class="char-count">{{formData.phone.length}}/10</span>
+                    <div *ngIf="!phone.errors" class="error-placeholder"></div>
                 </div>
             </div>
 
             <div class="form-row">
                 <div class="form-group half-width">
-                    <label for="billDate">หอพักของคุณทำบิลทุกวันที่เท่าไหร่</label>
-                    <select id="billDate" name="bill_generation_day" [(ngModel)]="formData.bill_generation_day"
-                        required>
-                        <option value="" disabled selected hidden>เลือกวันที่</option>
-                        <option *ngFor="let day of days" [value]="day">{{ day }}</option>
-                    </select>
-                    <span class="material-symbols-outlined select-arrow">expand_more</span>
+                    <label for="billDate">หอพักของคุณทำบิลทุกวันที่<span style="white-space: nowrap;">เท่าไหร่ <span class="required-star">*</span></span></label>
+                    <div class="select-wrapper">
+                        <select id="billDate" name="bill_generation_day" [(ngModel)]="formData.bill_generation_day"
+                            #billGenDay="ngModel" required>
+                            <option value="" disabled selected hidden>เลือกวันที่</option>
+                            <option *ngFor="let day of days" [value]="day">{{ day }}</option>
+                        </select>
+                        <span class="material-symbols-outlined select-arrow">keyboard_arrow_down</span>
+                    </div>
+                    <div class="input-info">
+                        <div *ngIf="billGenDay.invalid && (billGenDay.dirty || billGenDay.touched)" class="error-message">
+                            กรุณาเลือกวันที่ทำบิล
+                        </div>
+                    </div>
                 </div>
                 <div class="form-group half-width">
-                    <label for="dueDate">กำหนดวันที่สิ้นสุดการชำระเงิน</label>
-                    <select id="dueDate" name="bill_due_date" [(ngModel)]="formData.bill_due_date" required>
-                        <option value="" disabled selected hidden>เลือกวันที่</option>
-                        <option *ngFor="let day of days" [value]="day">{{ day }}</option>
-                    </select>
-                    <span class="material-symbols-outlined select-arrow">expand_more</span>
+                    <label for="dueDate">กำหนดวันที่สิ้นสุดการชำระเงิน <span class="required-star">*</span></label>
+                    <div class="select-wrapper">
+                        <select id="dueDate" name="bill_due_date" [(ngModel)]="formData.bill_due_date"
+                            #billDueDate="ngModel" required>
+                            <option value="" disabled selected hidden>เลือกวันที่</option>
+                            <option *ngFor="let day of days" [value]="day">{{ day }}</option>
+                        </select>
+                        <span class="material-symbols-outlined select-arrow">keyboard_arrow_down</span>
+                    </div>
+                    <div class="input-info">
+                        <div *ngIf="billDueDate.invalid && (billDueDate.dirty || billDueDate.touched)" class="error-message">
+                            กรุณาเลือกวันที่สิ้นสุดการชำระเงิน
+                        </div>
+                    </div>
                 </div>
             </div>
 
             <div class="form-group">
-                <label>รูปแบบการทำบิล</label>
+                <label>รูปแบบการทำบิล <span class="required-star">*</span></label>
                 <div class="radio-group">
                     <label class="radio-option">
                         <input type="radio" name="billType" value="postpaid" [(ngModel)]="formData.billing_type"
@@ -70,17 +88,45 @@
                 </div>
             </div>
 
+            <div class="form-group">
+                <label>รูปแบบการส่งบิล <span class="required-star">*</span></label>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="billDeliveryMode" value="auto"
+                            [(ngModel)]="formData.bill_delivery_mode" required>
+                        <span class="radio-custom"></span>
+                        ส่งบิลอัตโนมัติ
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="billDeliveryMode" value="manual"
+                            [(ngModel)]="formData.bill_delivery_mode" required>
+                        <span class="radio-custom"></span>
+                        ส่งบิลด้วยตนเอง
+                    </label>
+                </div>
+            </div>
+
             <div class="form-row">
                 <div class="form-group half-width">
                     <label for="floorCount">กรอกจำนวนชั้น <span class="required-star">*</span></label>
                     <input type="number" id="floorCount" name="number_of_floors" [(ngModel)]="formData.number_of_floors"
-                        min="1" max="100" placeholder="ระบุจำนวนชั้น" required>
+                        #floorsModel="ngModel" min="1" max="100" placeholder="ระบุจำนวนชั้น" required>
+                    <div class="input-info">
+                        <div *ngIf="floorsModel.invalid && (floorsModel.dirty || floorsModel.touched)" class="error-message">
+                            กรุณาระบุจำนวนชั้น (1-100)
+                        </div>
+                    </div>
                 </div>
 
                 <div class="form-group half-width">
-                    <label for="roomCount">จำนวนห้อง <span class="required-star">*</span></label>
+                    <label for="roomCount">จำนวนห้องต่อชั้น <span class="required-star">*</span></label>
                     <input type="number" id="roomCount" name="rooms_per_floor" [(ngModel)]="formData.rooms_per_floor"
-                        min="1" max="200" placeholder="ระบุจำนวนห้องทั้งหมด" required>
+                        #roomsModel="ngModel" min="1" max="200" placeholder="ระบุจำนวนห้องต่อชั้น" required>
+                    <div class="input-info">
+                        <div *ngIf="roomsModel.invalid && (roomsModel.dirty || roomsModel.touched)" class="error-message">
+                            กรุณาระบุจำนวนห้องต่อชั้น (1-200)
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -89,14 +135,24 @@
                 <input type="text" id="address" name="address" [(ngModel)]="formData.address" #address="ngModel"
                     placeholder="บ้านเลขที่/ หมู่/ ซอย/ ถนน/ ตำบล/ อำเภอ/ จังหวัด/ รหัสไปรษณีย์" maxlength="500" required>
                 <div class="input-info">
-                    <div class="error-placeholder"></div>
-                    <span class="char-count">{{formData.address.length}}/500</span>
+                    <div *ngIf="address.invalid && (address.dirty || address.touched)" class="error-message">
+                        กรุณากรอกที่อยู่หอพัก
+                    </div>
                 </div>
             </div>
 
-            <button type="submit" class="btn-save" [disabled]="isLoading || dormForm.invalid">
-                {{ isLoading ? 'กำลังบันทึก...' : 'บันทึก' }}
-            </button>
+            <div *ngIf="dormForm.invalid" style="text-align: center; color: #777; font-size: 0.85rem; margin-top: 8px;">
+                กรุณากรอกข้อมูลที่มีเครื่องหมาย * ให้ครบถ้วนก่อนบันทึก
+            </div>
+
+            <div class="form-actions">
+                <button type="button" class="btn-cancel" (click)="cancel()" [disabled]="isLoading">
+                    ยกเลิก
+                </button>
+                <button type="submit" class="btn-save" [disabled]="isLoading || dormForm.invalid">
+                    {{ isLoading ? 'กำลังบันทึก...' : 'บันทึก' }}
+                </button>
+            </div>
         </form>
     </div>
 </div>

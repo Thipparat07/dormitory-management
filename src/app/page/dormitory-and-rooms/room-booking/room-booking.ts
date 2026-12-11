@@ -5,6 +5,8 @@ import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 import { Dormitory } from '../../../services/api/dormitory/dormitory';
 import { ChangeDetectorRef } from '@angular/core';
 import { HeaderOwner } from '../../Dashboards/header-owner/header-owner';
+import Swal from 'sweetalert2';
+import { showToast } from '../../../shared/utils/toast';
 
 interface Room {
   id: number;
@@ -292,7 +294,12 @@ export class RoomBooking implements OnInit {
 
   openAssignModal() {
     if (this.getSelectedRoomIds().length === 0) {
-      alert('กรุณาเลือกห้องที่ต้องการกำหนดค่าเช่า');
+      Swal.fire({
+        icon: 'warning',
+        title: 'ยังไม่ได้เลือกห้อง',
+        text: 'กรุณาเลือกห้องที่ต้องการกำหนดค่าเช่าอย่างน้อย 1 ห้อง',
+        confirmButtonText: 'ตกลง'
+      });
       return;
     }
     this.showTypeModal = true;
@@ -308,7 +315,12 @@ export class RoomBooking implements OnInit {
 
   applyRoomType() {
     if (!this.dormId || !this.selectedTypeId) {
-      alert('กรุณาเลือกประเภทห้อง');
+      Swal.fire({
+        icon: 'warning',
+        title: 'ยังไม่ได้เลือกประเภทห้อง',
+        text: 'กรุณาเลือกประเภทห้องที่ต้องการกำหนด',
+        confirmButtonText: 'ตกลง'
+      });
       return;
     }
 
@@ -316,10 +328,16 @@ export class RoomBooking implements OnInit {
       next: () => {
         this.showTypeModal = false;
         this.fetchRooms();
+        showToast('กำหนดประเภทและราคาห้องพักเรียบร้อยแล้ว');
       },
       error: (err: any) => {
         console.error('Failed to assign room type', err);
-        alert('เกิดข้อผิดพลาดในการกำหนดค่าเช่า');
+        Swal.fire({
+          icon: 'error',
+          title: 'เกิดข้อผิดพลาด',
+          text: 'เกิดข้อผิดพลาดในการกำหนดค่าเช่า',
+          confirmButtonText: 'ตกลง'
+        });
       }
     });
   }

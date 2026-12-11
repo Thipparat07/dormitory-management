@@ -5,6 +5,7 @@ import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 import { Dormitory } from '../../../services/api/dormitory/dormitory';
 import { HeaderOwner } from '../../Dashboards/header-owner/header-owner';
 import Swal from 'sweetalert2';
+import { showToast } from '../../../shared/utils/toast';
 
 @Component({
   selector: 'app-room-type-management',
@@ -88,12 +89,6 @@ export class RoomTypeManagement implements OnInit {
     this.isSubmitted = true;
 
     if (!this.typeForm.name || this.typeForm.price === null || this.typeForm.price === undefined || this.typeForm.price < 0) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'ข้อมูลไม่ครบถ้วน',
-        text: 'กรุณากรอกชื่อและราคาให้ถูกต้อง',
-        confirmButtonText: 'ตกลง'
-      });
       return;
     }
 
@@ -104,12 +99,7 @@ export class RoomTypeManagement implements OnInit {
           this.fetchRoomTypes();
           this.cd.detectChanges();
 
-          Swal.fire({
-            icon: 'success',
-            title: 'แก้ไขสำเร็จ',
-            timer: 1500,
-            showConfirmButton: false
-          });
+          showToast('แก้ไขประเภทห้องสำเร็จ');
         },
         error: (err: any) => {
           console.error('Failed to update room type', err);
@@ -127,12 +117,7 @@ export class RoomTypeManagement implements OnInit {
           this.fetchRoomTypes();
           this.cd.detectChanges();
 
-          Swal.fire({
-            icon: 'success',
-            title: 'เพิ่มสำเร็จ',
-            timer: 1500,
-            showConfirmButton: false
-          });
+          showToast('เพิ่มประเภทห้องสำเร็จ');
         },
         error: (err: any) => {
           console.error('Failed to create room type', err);
@@ -161,12 +146,7 @@ export class RoomTypeManagement implements OnInit {
       if (result.isConfirmed && this.dormId) {
         this.dormitoryService.deleteRoomType(this.dormId, typeId).subscribe({
           next: () => {
-            Swal.fire({
-              icon: 'success',
-              title: 'ลบสำเร็จ',
-              timer: 1500,
-              showConfirmButton: false
-            });
+            showToast('ลบประเภทห้องสำเร็จ');
             this.fetchRoomTypes();
             this.cd.detectChanges();
           },

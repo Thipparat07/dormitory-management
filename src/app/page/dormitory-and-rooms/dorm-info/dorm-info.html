@@ -42,12 +42,19 @@
             <div class="bank-list">
                 <div class="bank-details-container" *ngFor="let bank of dormInfo.bank_accounts">
                     <div class="bank-logo">
-                        <img src="assets/image/logo_bank.png" alt="Bank Logo">
+                        <img [src]="getBankLogo(bank.bank_name)" [alt]="bank.bank_name">
                     </div>
                     <div class="bank-info">
-                        <div class="account-number">{{ bank.account_number }}</div>
-                        <div class="account-name">ชื่อบัญชี {{ bank.account_name }}</div>
                         <div class="bank-branch">{{ bank.bank_name }}</div>
+                        <div class="account-number-row">
+                            <span class="account-label">เลขที่บัญชี</span>
+                            <span class="account-number">{{ bank.account_number }}</span>
+                            <button type="button" class="copy-account-btn" title="คัดลอกเลขที่บัญชี"
+                                (click)="copyAccountNumber(bank.account_number)">
+                                <span class="material-symbols-outlined">content_copy</span>
+                            </button>
+                        </div>
+                        <div class="account-name">ชื่อบัญชี {{ bank.account_name }}</div>
                     </div>
                 </div>
                 <div class="empty-state-box" *ngIf="dormInfo.bank_accounts.length === 0">
@@ -64,6 +71,6 @@
     <div class="no-data" *ngIf="!isLoading && !dormInfo">
         <span class="material-symbols-outlined">info</span>
         <p>คุณยังไม่มีข้อมูลหอพัก กรุณาเข้าพักในหอพักก่อน</p>
-        <button class="btn-join" routerLink="/join-dormitory">เข้าร่วมหอพัก</button>
+        <button class="btn-join" routerLink="/tenant/join">เข้าร่วมหอพัก</button>
     </div>
 </div>

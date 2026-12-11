@@ -5,7 +5,9 @@ import { FormsModule } from '@angular/forms';
 import { HeaderOwner } from '../Dashboards/header-owner/header-owner';
 import { inject, ChangeDetectorRef } from '@angular/core';
 import { Dormitory } from '../../services/api/dormitory/dormitory';
+import { AuthService } from '../../services/api/login/auth-service';
 import Swal from 'sweetalert2';
+import { showToast } from '../../shared/utils/toast';
 import { forkJoin } from 'rxjs';
 
 interface Room {
@@ -56,20 +58,11 @@ export class WaterElectricity implements OnInit {
   selectedFloorFilter: string = 'all';
 
   waterCalcMethods = [
-    'เหมาจ่ายรายเดือน',
-    'เหมาจ่ายรายหัว',
-    'คิดตามจริง',
-    'คิดตามจริง (ขั้นต่ำเป็นจำนวนเงิน)',
-    'คิดตามจริง (ขั้นต่ำเป็นยูนิต)',
-    'คิดตามจริง (บวกส่วนต่างจากราคาขั้นต่ำ)'
+    'คิดตามจริง'
   ];
 
   electricCalcMethods = [
-    'เหมาจ่ายรายเดือน',
-    'คิดตามจริง',
-    'คิดตามจริง (ขั้นต่ำเป็นจำนวนเงิน)',
-    'คิดตามจริง (ขั้นต่ำเป็นยูนิต)',
-    'คิดตามจริง (บวกส่วนต่างจากราคาขั้นต่ำ)'
+    'คิดตามจริง'
   ];
 
   furnitureCalcMethods = [
@@ -211,6 +204,19 @@ export class WaterElectricity implements OnInit {
     this.selectAll = hasRooms ? allSelected : false;
   }
 
+  openGlobalUtilityModal(type: 'water' | 'electric') {
+    this.selectedRoomForEdit = null;
+    this.editPrice = type === 'water' ? this.currentWaterRate : this.currentElectricRate;
+    this.configType = type;
+    this.calcMethod = 'คิดตามจริง';
+    this.editMinPrice = 0;
+    this.isConfigModalOpen = true;
+  }
+
+  getSelectedCount(): number {
+    return this.getSelectedRooms().length;
+  }
+
   openConfigModal(type: 'water' | 'electric' | 'furniture', room: Room | 'bulk') {
     if (room === 'bulk') {
       const selectedRooms = this.getSelectedRooms();
@@ -218,7 +224,8 @@ export class WaterElectricity implements OnInit {
         Swal.fire({
           icon: 'warning',
           title: 'แจ้งเตือน',
-          text: 'กรุณาเลือกห้องที่ต้องการกำหนดค่า'
+          text: 'กรุณาเลือกห้องที่ต้องการกำหนดค่า',
+          confirmButtonText: 'ตกลง'
         });
         return;
       }
@@ -269,7 +276,7 @@ export class WaterElectricity implements OnInit {
           if (res.status === 'success') {
             // Update local state
             this.updateLocalFurnitureFee(selectedIds, this.editPrice!);
-            Swal.fire({ icon: 'success', title: 'บันทึกสำเร็จ', text: 'ปรับปรุงค่าเฟอร์นิเจอร์เรียบร้อยแล้ว', timer: 1500, showConfirmButton: false });
+            showToast('ปรับปรุงค่าเฟอร์นิเจอร์เรียบร้อยแล้ว');
           }
           this.closeConfigModal();
           this.cdr.detectChanges();
@@ -296,7 +303,7 @@ export class WaterElectricity implements OnInit {
             else this.currentElectricRate = this.editPrice!;
 
             this.applyGlobalRatesToRooms();
-            Swal.fire({ icon: 'success', title: 'บันทึกสำเร็จ', text: `ปรับปรุงค่า${this.configType === 'water' ? 'น้ำ' : 'ไฟฟ้า'}เรียบร้อยแล้ว`, timer: 1500, showConfirmButton: false });
+            showToast(`ปรับปรุงค่า${this.configType === 'water' ? 'น้ำ' : 'ไฟฟ้า'}เรียบร้อยแล้ว`);
           }
           this.closeConfigModal();
           this.cdr.detectChanges();
@@ -321,7 +328,12 @@ export class WaterElectricity implements OnInit {
     });
   }
 
+  private authService = inject(AuthService);
+
   logout() {
-    this.router.navigate(['/login']);
+    this.authService.logout().subscribe({
+      next: () => this.router.navigate(['/auth/login']),
+      error: () => this.router.navigate(['/auth/login']),
+    });
   }
 }

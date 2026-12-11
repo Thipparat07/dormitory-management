@@ -19,10 +19,12 @@ export class Login implements OnInit {
   password = '';
   isLoading = false;
   isSubmitted = false;
+  showPassword = false;
 
   constructor(
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private route: ActivatedRoute
   ) { }
 
   isEmailInvalid(): boolean {
@@ -37,11 +39,43 @@ export class Login implements OnInit {
     return !this.password.trim();
   }
 
+  private redirectByRole() {
+    this.authService.checkAuthStatus().subscribe({
+      next: (res: any) => {
+        const contexts = res?.data?.user?.contexts || res?.data?.contexts || {};
+        const roles = Object.values(contexts);
+        const hasTenant = roles.includes('tenant');
+        const hasOwner = roles.includes('owner');
+        if (hasOwner && !hasTenant) {
+          this.router.navigate(['/owner/dashboard']);
+        } else {
+          this.router.navigate(['/tenant/dashboard']);
+        }
+      },
+      error: () => {
+        this.router.navigate(['/tenant/dashboard']);
+      }
+    });
+  }
+
   ngOnInit() {
     const isLoggedIn = localStorage.getItem('isLoggedIn');
     if (isLoggedIn === 'true') {
-      this.router.navigate(['/tenant/dashboard']);
+      this.redirectByRole();
+      return;
     }
+
+    this.route.queryParams.subscribe((params) => {
+      if (params['error'] === 'google_auth_failed' || params['error'] === 'unauthorized') {
+        Swal.fire({
+          icon: 'error',
+          title: 'เข้าสู่ระบบด้วย Google ไม่สำเร็จ',
+          text: 'เกิดข้อผิดพลาดในการเชื่อมต่อกับ Google กรุณาลองใหม่อีกครั้ง',
+          confirmButtonText: 'ตกลง',
+        });
+        this.router.navigate([], { replaceUrl: true });
+      }
+    });
   }
 
   onLogin() {
@@ -73,7 +107,7 @@ export class Login implements OnInit {
 
           localStorage.setItem('isLoggedIn', 'true');
 
-          this.router.navigate(['/tenant/dashboard']);
+          this.redirectByRole();
         },
         error: (err: any) => {
           let message = err?.error?.message || 'เกิดข้อผิดพลาด';

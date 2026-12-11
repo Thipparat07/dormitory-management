@@ -1,11 +1,19 @@
 import { Component, OnInit, inject, ChangeDetectorRef, NgZone } from '@angular/core';
 import { Location, CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
+import { switchMap } from 'rxjs';
 import { Tenant } from '../../../services/api/tenant/tenant';
 import { Dormitory } from '../../../services/api/dormitory/dormitory';
 import Swal from 'sweetalert2';
 import { HeaderOwner } from '../../Dashboards/header-owner/header-owner';
 import { FormsModule } from '@angular/forms';
+import { getDataForZipCode } from 'thai-data';
+import { environment } from '../../../../environments/environment';
+
+type ZipCodeData = NonNullable<ReturnType<typeof getDataForZipCode>>;
+type Province = ZipCodeData['provinceList'][number];
+type District = ZipCodeData['districtList'][number];
+type SubDistrict = ZipCodeData['subDistrictList'][number];
 
 @Component({
   selector: 'app-room-tenant-details',
@@ -26,8 +34,39 @@ export class RoomTenantDetails implements OnInit {
   isDetailsModalOpen: boolean = false;
   uploadedFile: File | null = null;
   uploadedFileName: string = '';
+  uploadedFilePreview: string | null = null;
+  previewImageUrl: string | null = null;
   isSaving: boolean = false;
   isSubmitted: boolean = false;
+
+  birthDays: string[] = Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, '0'));
+  birthMonths: { value: string; label: string }[] = [
+    { value: '01', label: 'มกราคม' },
+    { value: '02', label: 'กุมภาพันธ์' },
+    { value: '03', label: 'มีนาคม' },
+    { value: '04', label: 'เมษายน' },
+    { value: '05', label: 'พฤษภาคม' },
+    { value: '06', label: 'มิถุนายน' },
+    { value: '07', label: 'กรกฎาคม' },
+    { value: '08', label: 'สิงหาคม' },
+    { value: '09', label: 'กันยายน' },
+    { value: '10', label: 'ตุลาคม' },
+    { value: '11', label: 'พฤศจิกายน' },
+    { value: '12', label: 'ธันวาคม' },
+  ];
+  birthYears: string[] = Array.from(
+    { length: new Date().getFullYear() - 1920 + 1 },
+    (_, i) => String(new Date().getFullYear() - i)
+  );
+
+  availableProvinces: Province[] = [];
+  availableDistricts: District[] = [];
+  availableSubDistricts: SubDistrict[] = [];
+  private allSubDistrictsForZip: SubDistrict[] = [];
+
+  get isSystemTenant(): boolean {
+    return this.isEditMode && !!this.tenantData?.user_id;
+  }
 
   tenantForm: any = {
     firstName: '',
@@ -163,18 +202,68 @@ export class RoomTenantDetails implements OnInit {
       reverseButtons: true
     }).then((result) => {
       if (result.isConfirmed) {
+        if (isPending) {
+          this.tenantService.rejectRequest(this.dormId!, this.tenantData.id).subscribe({
+            next: () => {
+              Swal.fire({
+                icon: 'success',
+                title: 'สำเร็จ',
+                text: 'ปฏิเสธคำขอเรียบร้อยแล้ว',
+                timer: 1500,
+                showConfirmButton: false
+              });
+              this.fetchRoomDetails();
+            },
+            error: (err: any) => this.handleError(err)
+          });
+          return;
+        }
+
         this.tenantService.removeTenant(this.dormId!, this.tenantData.id).subscribe({
           next: () => {
             Swal.fire({
               icon: 'success',
               title: 'สำเร็จ',
-              text: isPending ? 'ปฏิเสธคำขอเรียบร้อยแล้ว' : 'ลบข้อมูลผู้เช่าเรียบร้อยแล้ว',
+              text: 'ลบข้อมูลผู้เช่าเรียบร้อยแล้ว',
               timer: 1500,
               showConfirmButton: false
             });
             this.fetchRoomDetails();
           },
-          error: (err: any) => this.handleError(err)
+          error: (err: any) => {
+            if (err?.status === 409) {
+              const warnMsg = err?.error?.message?.th || 'ผู้เช่านี้ยังมีบิลค้างชำระหรือรอตรวจสอบ';
+              Swal.fire({
+                icon: 'warning',
+                title: 'ยังมีบิลค้างชำระ',
+                text: `${warnMsg} — ต้องการบังคับย้ายออกทันทีหรือไม่?`,
+                showCancelButton: true,
+                confirmButtonColor: '#e53935',
+                cancelButtonColor: '#666',
+                confirmButtonText: 'บังคับย้ายออก',
+                cancelButtonText: 'กลับไปเคลียร์บิลก่อน',
+                reverseButtons: true
+              }).then((forceRes) => {
+                if (forceRes.isConfirmed) {
+                  this.tenantService.removeTenant(this.dormId!, this.tenantData.id, true).subscribe({
+                    next: () => {
+                      Swal.fire({
+                        icon: 'success',
+                        title: 'สำเร็จ',
+                        text: 'ย้ายผู้เช่าออกเรียบร้อยแล้ว',
+                        timer: 1500,
+                        showConfirmButton: false
+                      });
+                      this.fetchRoomDetails();
+                    },
+                    error: (forceErr: any) => this.handleError(forceErr)
+                  });
+                }
+              });
+              return;
+            }
+            this.handleError(err);
+          }
         });
       }
     });
@@ -207,6 +296,8 @@ export class RoomTenantDetails implements OnInit {
       };
       this.uploadedFile = null;
       this.uploadedFileName = '';
+      this.uploadedFilePreview = null;
+      this.resetAddressSuggestions();
     }
 
     this.isModalOpen = true;
@@ -265,8 +356,8 @@ export class RoomTenantDetails implements OnInit {
       if (this.tenantData.date_of_birth) {
         const date = new Date(this.tenantData.date_of_birth);
         if (!isNaN(date.getTime())) {
-          bDay = String(date.getDate());
-          bMonth = String(date.getMonth() + 1);
+          bDay = String(date.getDate()).padStart(2, '0');
+          bMonth = String(date.getMonth() + 1).padStart(2, '0');
           bYear = String(date.getFullYear());
         }
       }
@@ -290,8 +381,8 @@ export class RoomTenantDetails implements OnInit {
       }
 
       this.tenantForm = {
-        firstName: nameParts[0] || '',
-        lastName: nameParts.slice(1).join(' ') || '',
+        firstName: this.tenantData.first_name || nameParts[0] || '',
+        lastName: this.tenantData.last_name || nameParts.slice(1).join(' ') || '',
         phone: this.tenantData.phone || '',
         email: this.tenantData.email || '',
         idNumber: this.tenantData.national_id || '',
@@ -305,7 +396,11 @@ export class RoomTenantDetails implements OnInit {
         province: prov,
         postalCode: pCode
       };
+      this.lookupPostalCode(pCode, true);
     }
+    this.uploadedFile = null;
+    this.uploadedFileName = '';
+    this.uploadedFilePreview = null;
     this.isEditMode = true;
     this.isSubmitted = false;
     this.isModalOpen = true;
@@ -330,17 +425,20 @@ export class RoomTenantDetails implements OnInit {
 
   isIdNumberInvalid() {
     if (!this.isSubmitted) return false;
-    if (!this.tenantForm.idNumber) return true;
-    return this.tenantForm.idNumber.length < 13;
+    const id = (this.tenantForm.idNumber || '').trim();
+    if (!id) return false;
+    return id.length < 13;
   }
 
   isBirthDateInvalid() {
     if (!this.isSubmitted) return false;
+    const hasAny = !!(this.tenantForm.birthDay || this.tenantForm.birthMonth || this.tenantForm.birthYear);
+    if (!hasAny) return false;
     return !this.tenantForm.birthDay || !this.tenantForm.birthMonth || !this.tenantForm.birthYear;
   }
 
   isAddressInvalid() {
-    return this.isSubmitted && !this.tenantForm.address;
+    return false;
   }
 
   validateAlphabet(event: any) {
@@ -398,10 +496,109 @@ export class RoomTenantDetails implements OnInit {
     });
   }
 
+  getIdCardUrl(value: string | null | undefined): string {
+    if (!value) return '';
+    if (value.startsWith('/uploads/')) {
+      return `${environment.apiEndpoint}${value}`;
+    }
+    return value;
+  }
+
+  isIdCardPdf(value: string | null | undefined): boolean {
+    if (!value) return false;
+    const lower = value.toLowerCase();
+    return lower.endsWith('.pdf') || lower.startsWith('data:application/pdf');
+  }
+
+  openImagePreview(url: string): void {
+    if (!url) return;
+    this.previewImageUrl = url;
+  }
+
+  closeImagePreview(): void {
+    this.previewImageUrl = null;
+  }
+
   validateNumeric(event: any) {
     const input = event.target as HTMLInputElement;
     const value = input.value;
     input.value = value.replace(/[^0-9]/g, '');
+  }
+
+  onPostalCodeInput(event: any) {
+    this.validateNumeric(event);
+    const zip = (event.target as HTMLInputElement).value;
+    this.tenantForm.postalCode = zip;
+    this.lookupPostalCode(zip, false);
+  }
+
+  onDistrictChange() {
+    const selectedDistrict = this.availableDistricts.find(
+      (d) => d.districtName === this.tenantForm.district
+    );
+    if (!selectedDistrict) return;
+
+    const matchedProvince = this.availableProvinces.find(
+      (p) => p.provinceId === selectedDistrict.proviceId
+    );
+    if (matchedProvince) {
+      this.tenantForm.province = matchedProvince.provinceName;
+    }
+
+    this.filterSubDistrictsByDistrict(selectedDistrict.districtId, false);
+  }
+
+  private resetAddressSuggestions() {
+    this.availableProvinces = [];
+    this.availableDistricts = [];
+    this.availableSubDistricts = [];
+    this.allSubDistrictsForZip = [];
+  }
+
+  private lookupPostalCode(postalCode: string, preserveExisting: boolean) {
+    const zip = (postalCode || '').trim();
+    if (zip.length !== 5) {
+      this.resetAddressSuggestions();
+      return;
+    }
+
+    const data = getDataForZipCode(zip);
+    if (!data) {
+      this.resetAddressSuggestions();
+      return;
+    }
+
+    this.availableProvinces = data.provinceList || [];
+    this.availableDistricts = data.districtList || [];
+    this.allSubDistrictsForZip = data.subDistrictList || [];
+
+    if (
+      !(preserveExisting && this.availableProvinces.some((p) => p.provinceName === this.tenantForm.province))
+    ) {
+      this.tenantForm.province = this.availableProvinces[0]?.provinceName || '';
+    }
+
+    let selectedDistrict = this.availableDistricts.find(
+      (d) => d.districtName === this.tenantForm.district
+    );
+    if (!(preserveExisting && selectedDistrict) && this.availableDistricts.length > 0) {
+      selectedDistrict = this.availableDistricts[0];
+      this.tenantForm.district = selectedDistrict.districtName;
+    }
+
+    this.filterSubDistrictsByDistrict(selectedDistrict?.districtId, preserveExisting);
+  }
+
+  private filterSubDistrictsByDistrict(districtId?: string, preserveExisting: boolean = false) {
+    this.availableSubDistricts = districtId
+      ? this.allSubDistrictsForZip.filter((s) => s.districtId === districtId)
+      : [...this.allSubDistrictsForZip];
+
+    if (
+      !(preserveExisting && this.availableSubDistricts.some((s) => s.subDistrictName === this.tenantForm.subDistrict))
+    ) {
+      this.tenantForm.subDistrict = this.availableSubDistricts[0]?.subDistrictName || '';
+    }
   }
 
   saveTenant() {
@@ -409,7 +606,7 @@ export class RoomTenantDetails implements OnInit {
 
     this.isSubmitted = true;
     if (this.isFirstNameInvalid() || this.isLastNameInvalid() || this.isPhoneInvalid() ||
-      this.isIdNumberInvalid() || this.isBirthDateInvalid() || this.isAddressInvalid()) {
+      this.isIdNumberInvalid() || this.isBirthDateInvalid()) {
       Swal.fire({
         icon: 'warning',
         title: 'ข้อมูลไม่ครบถ้วน',
@@ -446,10 +643,23 @@ export class RoomTenantDetails implements OnInit {
       };
 
       if (this.isEditMode) {
-        this.tenantService.updateTenantProfile(this.dormId!, this.tenantData.id, profileData).subscribe({
+        const isPendingApproval = this.tenantData?.status !== 'approved';
+        const save$ = isPendingApproval
+          ? this.tenantService
+              .updateTenantProfile(this.dormId!, this.tenantData.id, profileData)
+              .pipe(switchMap(() => this.tenantService.approveRequest(this.dormId!, this.tenantData.id, this.roomId!)))
+          : this.tenantService.updateTenantProfile(this.dormId!, this.tenantData.id, profileData);
+
+        save$.subscribe({
           next: () => {
             this.ngZone.run(() => {
-              Swal.fire({ icon: 'success', title: 'สำเร็จ', text: 'อัปเดตข้อมูลผู้เช่าเรียบร้อยแล้ว', timer: 1500, showConfirmButton: false });
+              Swal.fire({
+                icon: 'success',
+                title: 'สำเร็จ',
+                text: isPendingApproval ? 'บันทึกข้อมูลและอนุมัติผู้เช่าเรียบร้อยแล้ว' : 'อัปเดตข้อมูลผู้เช่าเรียบร้อยแล้ว',
+                timer: 1500,
+                showConfirmButton: false
+              });
               this.closeModal();
               this.fetchRoomDetails();
               this.isSaving = false;
@@ -512,21 +722,32 @@ export class RoomTenantDetails implements OnInit {
   onFileSelected(event: any) {
     const file: File = event.target.files[0];
     if (file) {
-      const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'application/pdf'];
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
       if (!allowedTypes.includes(file.type)) {
         Swal.fire({
           icon: 'error',
           title: 'ไฟล์ไม่ถูกต้อง',
-          text: 'กรุณาเลือกไฟล์รูปภาพ (JPG, PNG, GIF) หรือไฟล์ PDF เท่านั้น',
+          text: 'กรุณาเลือกไฟล์รูปภาพ (JPG, PNG, WEBP) หรือไฟล์ PDF เท่านั้น',
           confirmButtonText: 'ตกลง'
         });
         event.target.value = ''; // Reset the input
         this.uploadedFileName = '';
         this.uploadedFile = null;
+        this.uploadedFilePreview = null;
         return;
       }
       this.uploadedFileName = file.name;
       this.uploadedFile = file;
+      if (file.type === 'application/pdf') {
+        this.uploadedFilePreview = null;
+      } else {
+        this.fileToBase64(file).then(base64 => {
+          this.uploadedFilePreview = base64;
+          this.cdr.detectChanges();
+        }).catch(() => {
+          this.uploadedFilePreview = null;
+        });
+      }
     }
   }
 }

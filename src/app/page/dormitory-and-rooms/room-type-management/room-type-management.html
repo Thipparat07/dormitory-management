@@ -1,4 +1,4 @@
-<app-header-owner [dormId]="dormId" activeTab="layout"></app-header-owner>
+<app-header-owner [dormId]="dormId" activeTab="settings"></app-header-owner>
 
 <div class="layout-container">
     <div class="page-title-section">
@@ -29,7 +29,8 @@
         </div>
 
         <div class="no-results" *ngIf="roomTypes.length === 0">
-            ยังไม่มีข้อมูลประเภทห้อง
+            <span class="material-symbols-outlined empty-icon">category</span>
+            <span>ยังไม่มีข้อมูลประเภทห้อง</span>
         </div>
     </div>
 </div>
@@ -41,9 +42,8 @@
 
         <div class="form-group">
             <label>ชื่อประเภทห้อง <span class="required-star">*</span></label>
-            <input type="text" [(ngModel)]="typeForm.name" placeholder="ระบุชื่อประเภท"
-                [class.invalid]="isSubmitted && !typeForm.name" (keypress)="preventNumeric($event)"
-                (input)="sanitizeRoomTypeName()">
+            <input type="text" [(ngModel)]="typeForm.name" placeholder="ระบุชื่อประเภท (เช่น ห้องแอร์ 2 เตียง)"
+                [class.invalid]="isSubmitted && !typeForm.name">
             <div class="input-info">
                 <div *ngIf="isSubmitted && !typeForm.name" class="error-message">
                     กรุณากรอกชื่อประเภทห้อง

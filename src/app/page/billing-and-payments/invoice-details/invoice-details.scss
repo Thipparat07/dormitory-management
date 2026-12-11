@@ -93,15 +93,19 @@
     }
 
     &.pending {
-        color: #ffb800;
+        color: #ea580c;
+    }
+
+    &.waiting {
+        color: #FF9F00;
     }
 
     &.overdue {
-        color: #ff4d4f;
+        color: #dc2626;
     }
 
     &.paid {
-        color: #52c41a;
+        color: #16a34a;
     }
 }
 

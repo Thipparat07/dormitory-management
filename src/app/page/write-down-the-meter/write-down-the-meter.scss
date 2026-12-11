@@ -1,8 +1,9 @@
 .main-content {
-  margin-top: 100px;
+  margin-top: 60px;
   padding: 40px;
   background-color: #ffffff;
-  min-height: calc(100vh - 100px);
+  min-height: calc(100vh - 60px);
+  box-sizing: border-box;
 }
 
 .meter-recording-container {
@@ -67,9 +68,30 @@
     position: relative;
 
     .icon {
-      margin-right: 15px;
+      margin-right: 10px;
       font-size: 1.2rem;
       color: #888;
+    }
+
+    .month-dropdown {
+      border: none;
+      outline: none;
+      background: transparent;
+      font-size: 0.95rem;
+      font-family: inherit;
+      color: #333;
+      cursor: pointer;
+    }
+
+    .mini-spinner {
+      width: 15px;
+      height: 15px;
+      margin-left: 8px;
+      border: 2px solid #e5e7eb;
+      border-top-color: #f13d2f;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
     }
 
     .date-text {
@@ -112,6 +134,7 @@
     font-weight: 500;
     color: white;
     cursor: pointer;
+    border-radius: 8px 8px 0 0;
     transition: opacity 0.2s;
 
     &.water-tab {
@@ -195,7 +218,8 @@
       .person-icon {
         font-size: 1.5rem;
         color: #333;
-        display: block;
+        display: inline-block;
+        vertical-align: middle;
         padding: 10px 0;
       }
     }
@@ -275,7 +299,7 @@
 @media (max-width: 768px) {
   .main-content {
     padding: 20px 10px;
-    margin-top: 80px;
+    margin-top: 60px;
   }
 
   .init-notice-banner {
@@ -295,27 +319,37 @@
     padding: 15px 10px;
   }
 
+  .table-responsive {
+    overflow-x: hidden;
+  }
+
   .meter-table {
-    min-width: 650px; /* Increased to accommodate original font size in single line */
+    min-width: 0;
+    width: 100%;
+    th:nth-child(2),
+    tbody td:nth-child(2) {
+      display: none;
+    }
     th {
-      font-size: 0.95rem; /* Restored to original scale */
-      padding: 12px 10px;
-      white-space: nowrap; 
-      line-height: 1.4;
+      font-size: 0.72rem;
+      padding: 6px 3px;
+      white-space: normal;
+      line-height: 1.2;
       letter-spacing: normal;
     }
     tbody td {
-      font-size: 0.85rem;
+      font-size: 0.8rem;
+      padding: 6px 3px;
     }
     .input-with-icon {
-      margin: 5px;
-      height: 38px;
-      padding: 0 5px;
-      min-width: 90px;
-      .field-icon { font-size: 0.9rem; margin-right: 3px; }
+      margin: 2px;
+      height: 34px;
+      padding: 0 4px;
+      min-width: 48px;
+      .field-icon { display: none; }
     }
     .meter-input {
-      font-size: 0.9rem;
+      font-size: 0.85rem;
     }
   }
 
@@ -335,6 +369,12 @@
     th { min-width: 80px; }
     th:first-child { min-width: 50px; }
   }
+}
+
+.floors-container.is-refreshing {
+  opacity: 0.6;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
 }
 
 @keyframes spin {

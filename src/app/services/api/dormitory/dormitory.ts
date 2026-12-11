@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import { Constants } from '../../../config/constants';
 
 export interface CreateDormitoryPayload {
@@ -31,6 +31,7 @@ export interface DormitoryResponse {
 export class Dormitory {
   private constants = inject(Constants);
   private http = inject(HttpClient);
+  cachedMyDormitories: any[] | null = null;
 
   createDormitory(payload: CreateDormitoryPayload): Observable<DormitoryResponse> {
     return this.http.post<DormitoryResponse>(
@@ -44,12 +45,29 @@ export class Dormitory {
     return this.http.get<DormitoryResponse>(
       this.constants.API_ENDPOINT + '/api/dormitories',
       { withCredentials: true }
+    ).pipe(
+      tap((res) => {
+        if (res?.status === 'success' && res.data) {
+          this.cachedMyDormitories = Array.isArray(res.data) ? res.data : [res.data];
+        }
+      })
     );
   }
 
   getDormitoryById(dormitoryId: number | string): Observable<DormitoryResponse> {
     return this.http.get<DormitoryResponse>(
       `${this.constants.API_ENDPOINT}/api/dormitories/${dormitoryId}`,
+      { withCredentials: true }
+    );
+  }
+
+  updateDormitory(
+    dormitoryId: number | string,
+    payload: Omit<CreateDormitoryPayload, 'number_of_floors' | 'rooms_per_floor'>
+  ): Observable<DormitoryResponse> {
+    return this.http.put<DormitoryResponse>(
+      `${this.constants.API_ENDPOINT}/api/dormitories/${dormitoryId}`,
+      payload,
       { withCredentials: true }
     );
   }

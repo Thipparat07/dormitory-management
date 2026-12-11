@@ -9,7 +9,7 @@
     <div class="content-box" *ngFor="let bank of banks; trackBy: trackBank">
       <div class="bank-details-wrapper">
         <div class="bank-logo">
-          <img src="assets/image/logo_bank.png">
+          <img [src]="getBankLogo(bank.bank_name)" [alt]="bank.bank_name">
         </div>
         <div class="bank-info">
           <div class="account-number">
@@ -60,10 +60,8 @@
         <div class="select-wrapper">
           <select [(ngModel)]="form.bank_name" [class.invalid]="isSubmitted && !form.bank_name">
             <option value="" disabled hidden *ngIf="!form.bank_name">เลือกธนาคาร</option>
-            <option value="ธนาคารกสิกรไทย">ธนาคารกสิกรไทย</option>
-            <option value="ธนาคารไทยพาณิชย์">ธนาคารไทยพาณิชย์</option>
+            <option *ngFor="let b of bankOptions" [value]="b.value">{{ b.label }}</option>
           </select>
-          <span class="material-symbols-outlined select-arrow">expand_more</span>
         </div>
         <div class="input-info">
           <div *ngIf="isSubmitted && !form.bank_name" class="error-message">กรุณาเลือกธนาคาร</div>
@@ -90,13 +88,16 @@
         <label>เลขบัญชี <span class="required-star">*</span></label>
 
         <input type="text" name="account_number" [(ngModel)]="form.account_number" placeholder="เลขบัญชี"
-          [class.invalid]="isSubmitted && !form.account_number" (keypress)="preventNonNumeric($event)" 
+          [class.invalid]="isSubmitted && (!form.account_number || !isValidAccountNumber())" (keypress)="preventNonNumeric($event)" 
           (input)="sanitizeAccountNumber()" maxlength="20" inputmode="numeric">
         <div class="input-info">
           <div *ngIf="isSubmitted && !form.account_number" class="error-message">
             กรุณากรอกเลขบัญชี
           </div>
-          <div *ngIf="!(isSubmitted && !form.account_number)" class="error-placeholder"></div>
+          <div *ngIf="isSubmitted && form.account_number && !isValidAccountNumber()" class="error-message">
+            กรุณากรอกเลขบัญชีธนาคารเป็นตัวเลข 10-15 หลัก
+          </div>
+          <div *ngIf="!(isSubmitted && (!form.account_number || !isValidAccountNumber()))" class="error-placeholder"></div>
         </div>
       </div>
 
@@ -137,10 +138,8 @@
 
         <div class="select-wrapper">
           <select [(ngModel)]="form.bank_name" [class.invalid]="isSubmitted && !form.bank_name">
-            <option value="ธนาคารกสิกรไทย">ธนาคารกสิกรไทย</option>
-            <option value="ธนาคารไทยพาณิชย์">ธนาคารไทยพาณิชย์</option>
+            <option *ngFor="let b of bankOptions" [value]="b.value">{{ b.label }}</option>
           </select>
-          <span class="material-symbols-outlined select-arrow">expand_more</span>
         </div>
         <div class="input-info">
           <div *ngIf="isSubmitted && !form.bank_name" class="error-message">กรุณาเลือกธนาคาร</div>
@@ -165,13 +164,16 @@
       <div class="form-group">
         <label>เลขบัญชี <span class="required-star">*</span></label>
 
-        <input type="text" [(ngModel)]="form.account_number" [class.invalid]="isSubmitted && !form.account_number"
+        <input type="text" [(ngModel)]="form.account_number" [class.invalid]="isSubmitted && (!form.account_number || !isValidAccountNumber())"
           (keypress)="preventNonNumeric($event)" (input)="sanitizeAccountNumber()" maxlength="20" inputmode="numeric">
         <div class="input-info">
           <div *ngIf="isSubmitted && !form.account_number" class="error-message">
             กรุณากรอกเลขบัญชี
           </div>
-          <div *ngIf="!(isSubmitted && !form.account_number)" class="error-placeholder"></div>
+          <div *ngIf="isSubmitted && form.account_number && !isValidAccountNumber()" class="error-message">
+            กรุณากรอกเลขบัญชีธนาคารเป็นตัวเลข 10-15 หลัก
+          </div>
+          <div *ngIf="!(isSubmitted && (!form.account_number || !isValidAccountNumber()))" class="error-placeholder"></div>
         </div>
       </div>
 

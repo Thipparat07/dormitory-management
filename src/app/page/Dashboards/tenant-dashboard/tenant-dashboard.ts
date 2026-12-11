@@ -29,33 +29,42 @@ export class TenantDashboard implements OnInit {
   }
 
   fetchDormitories() {
-    this.isLoading = true;
-    this.cdr.detectChanges(); 
+    if (this.tenantService.cachedDormitories !== null) {
+      this.applyDormitories(this.tenantService.cachedDormitories);
+      this.isLoading = false;
+    } else {
+      this.isLoading = true;
+      this.cdr.detectChanges();
+    }
+
     this.tenantService.getMyDormitories().subscribe({
       next: (res) => {
-        if (res.data && res.data.length > 0) {
-          this.dormitories = res.data;
-          // Categorize
-          this.activeDormitories = this.dormitories.filter(d =>
-            d.join_status === 'approved' || d.join_status === 'pending'
-          );
-          this.pastDormitories = this.dormitories.filter(d =>
-            d.join_status === 'moved_out' || d.join_status === 'rejected'
-          );
-        } else {
-          this.dormitories = [];
-          this.activeDormitories = [];
-          this.pastDormitories = [];
-        }
+        this.applyDormitories(res.data ?? []);
         this.isLoading = false;
         this.cdr.detectChanges();
       },
       error: (err) => {
         console.error('Failed to fetch dormitories', err);
         this.isLoading = false;
-        this.cdr.detectChanges(); 
+        this.cdr.detectChanges();
       }
     });
+  }
+
+  private applyDormitories(data: Dormitory[]) {
+    if (data.length > 0) {
+      this.dormitories = data;
+      this.activeDormitories = this.dormitories.filter(d =>
+        d.join_status === 'approved' || d.join_status === 'pending'
+      );
+      this.pastDormitories = this.dormitories.filter(d =>
+        d.join_status === 'moved_out' || d.join_status === 'rejected'
+      );
+    } else {
+      this.dormitories = [];
+      this.activeDormitories = [];
+      this.pastDormitories = [];
+    }
   }
 
   onDormClick(dorm: any) {
@@ -72,7 +81,63 @@ export class TenantDashboard implements OnInit {
     this.router.navigate(['/dorm-info'], { queryParams: { room_id: dorm.room_id } });
   }
 
+  goToBilling(event: Event, dorm: any) {
+    event.stopPropagation();
+    if (dorm.join_status === 'pending') {
+      this.onDormClick(dorm);
+      return;
+    }
+    this.router.navigate(['/tenant/billing'], { queryParams: { room_id: dorm.room_id } });
+  }
+
+  goToMaintenance(event: Event, dorm: any) {
+    event.stopPropagation();
+    if (dorm.join_status === 'pending') {
+      this.onDormClick(dorm);
+      return;
+    }
+    this.router.navigate(['/maintenance-report'], { queryParams: { room_id: dorm.room_id } });
+  }
+
   goToAddDormitory() {
     this.router.navigate(['/tenant/join']);
+  }
+
+  cancelPendingRequest(event: Event, dorm: Dormitory) {
+    event.stopPropagation();
+    if (!dorm.tenant_id) return;
+
+    Swal.fire({
+      icon: 'warning',
+      title: 'ยกเลิกคำขอเข้าพัก?',
+      text: `คุณต้องการยกเลิกคำขอเข้าพักที่ ${dorm.name} (ห้อง ${dorm.room_number}) ใช่หรือไม่?`,
+      showCancelButton: true,
+      confirmButtonColor: '#e53935',
+      cancelButtonColor: '#666',
+      confirmButtonText: 'ยืนยันยกเลิก',
+      cancelButtonText: 'ไม่ยกเลิก',
+      reverseButtons: true
+    }).then((result) => {
+      if (result.isConfirmed) {
+        this.tenantService.cancelMyJoinRequest(dorm.tenant_id!).subscribe({
+          next: () => {
+            Swal.fire({
+              icon: 'success',
+              title: 'ยกเลิกคำขอสำเร็จ',
+              timer: 1500,
+              showConfirmButton: false
+            });
+            this.tenantService.getMyDormitories().subscribe(res => {
+              this.applyDormitories(res?.data ?? []);
+              this.cdr.detectChanges();
+            });
+          },
+          error: (err) => {
+            const msg = err?.error?.message?.th || 'ไม่สามารถยกเลิกคำขอได้';
+            Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: msg });
+          }
+        });
+      }
+    });
   }
 }

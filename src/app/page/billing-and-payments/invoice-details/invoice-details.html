@@ -4,7 +4,7 @@
 <header class="navbar">
     <div class="navbar-content">
         <div class="bill-title">
-            {{ bill?.title }}
+            {{ bill?.title || 'รายละเอียดใบแจ้งหนี้' }}
         </div>
         <div class="close-btn" (click)="close()">
             <span class="material-symbols-outlined">close</span>
@@ -13,14 +13,23 @@
     </div>
 </header>
 
-<main class="details-container" *ngIf="bill">
+<main class="details-container" *ngIf="isLoading" style="text-align: center; padding: 32px; color: #666;">
+    กำลังโหลดรายละเอียดใบแจ้งหนี้...
+</main>
+
+<main class="details-container" *ngIf="!isLoading && !bill" style="text-align: center; padding: 32px; color: #666;">
+    ไม่พบข้อมูลใบแจ้งหนี้
+</main>
+
+<main class="details-container" *ngIf="!isLoading && bill">
     <div class="status-card">
         <div class="card-title">สถานะบิล</div>
         <div class="status-content">
-            <span class="status-warning" [ngClass]="bill.status">
-                <span *ngIf="bill.status === 'pending'">!</span>
-                <span *ngIf="bill.status === 'overdue'">×</span>
-                <span *ngIf="bill.status === 'paid'">✓</span>
+            <span class="status-warning" [ngClass]="bill.visualStatus">
+                <span *ngIf="bill.visualStatus === 'pending'">!</span>
+                <span *ngIf="bill.visualStatus === 'waiting'">•</span>
+                <span *ngIf="bill.visualStatus === 'overdue'">×</span>
+                <span *ngIf="bill.visualStatus === 'paid'">✓</span>
                 {{ bill.statusText }}
             </span>
         </div>
@@ -49,11 +58,11 @@
         </div>
     </div>
 
-    <div class="reminder-card" *ngIf="bill.status === 'overdue'">
-        *กรุณาชำระก่อนวันที่ 5
+    <div class="reminder-card" *ngIf="bill.status === 'unpaid'">
+        *กรุณาชำระก่อนวันที่ {{ bill.billGenerationDay }}
     </div>
 
-    <div class="action-btn-container" *ngIf="bill.status === 'overdue'">
+    <div class="action-btn-container" *ngIf="bill.status === 'unpaid'">
         <button class="notify-payment-btn" (click)="goToOverduePayment()">แจ้งชำระเงิน</button>
     </div>
-</main>
+</main>

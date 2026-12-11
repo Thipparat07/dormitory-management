@@ -1,143 +1,62 @@
-.navbar {
-  background-color: #f13d2f;
-  padding: 10px 160px;
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  z-index: 1000;
-  box-sizing: border-box;
-}
-
-.nav-links {
-  display: flex;
-  align-items: center; // Center items vertically
-
-  .nav-item {
-    color: rgba(255, 255, 255, 0.6);
-    text-decoration: none;
-    margin-right: 50px;
-    font-size: 1rem;
-    font-weight: 400;
-
-    &:hover,
-    &.active {
-      opacity: 1;
-      color: #ffffff;
-      font-weight: 500;
-    }
-  }
-}
-
-.user-profile {
-  display: flex;
-  align-items: center;
-  color: white;
-  cursor: pointer;
-  position: relative;
-
-  .profile-circle {
-    width: 35px;
-    height: 35px;
-    background-color: white;
-    border-radius: 50%;
-    margin-right: 10px;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    .profile-img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    .profile-icon {
-      color: #f13d2f;
-      font-size: 20px;
-    }
-  }
-
-  .user-name {
-    font-size: 0.9rem;
-    font-weight: 300;
-  }
-
-  .dropdown-menu {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    background-color: white;
-    border: 1px solid #ddd;
-    border-radius: 6px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-    min-width: 150px;
-    margin-top: 10px;
-    z-index: 1000;
-    overflow: hidden;
-
-    .menu-item {
-      padding: 12px 20px;
-      color: #333;
-      font-size: 0.9rem;
-      cursor: pointer;
-      transition: background-color 0.2s;
-      text-align: left;
-
-      &:hover {
-        background-color: #f5f5f5;
-        color: #f13d2f;
-      }
-    }
-  }
-}
-
-
 .join-container {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
   min-height: 100vh;
-  padding-top: 120px; // Increased to accommodate fixed navbar
-  padding-bottom: 40px;
+  padding: 96px 16px 32px;
   background-color: #f5f5f5;
   box-sizing: border-box;
 
+  @media (max-width: 768px) {
+    padding: 76px 14px 24px;
+  }
+
   .header-text {
     text-align: center;
-    margin-bottom: 40px;
+    margin-bottom: 24px;
+
+    @media (max-width: 768px) {
+      margin-bottom: 16px;
+    }
 
     h1 {
-      font-size: 2.2rem; // Increased from 1.8rem
+      font-size: 2rem;
       font-weight: 500;
       color: #333;
-      margin: 0 0 10px 0;
+      margin: 0 0 6px 0;
+
+      @media (max-width: 768px) {
+        font-size: 1.6rem;
+      }
     }
 
     p {
-      font-size: 1.25rem; // Increased from 1.1rem
+      font-size: 1.1rem;
       color: #666;
       margin: 0;
+
+      @media (max-width: 768px) {
+        font-size: 0.95rem;
+      }
     }
   }
 
   .form-card {
     background-color: white;
-    border-radius: 4px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08); // Subtle drop shadow as in image
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
     width: 100%;
-    max-width: 600px;
-    min-height: 400px; // Give the card some height
-    padding: 60px 40px; // Increased padding
+    max-width: 560px;
+    padding: 40px 36px;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
     align-items: center;
+
+    @media (max-width: 768px) {
+      padding: 24px 20px;
+    }
 
     .dorm-info {
       width: 100%;

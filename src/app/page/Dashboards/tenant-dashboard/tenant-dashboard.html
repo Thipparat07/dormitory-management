@@ -42,12 +42,19 @@
                     </div>
 
                     <div class="action-buttons">
-                        <button class="btn-outline">
-                            <span class="material-symbols-outlined icon-red">description</span> บิลค่าเช่า
-                        </button>
-                        <button class="btn-outline">
-                            <span class="material-symbols-outlined icon-red">campaign</span> แจ้งเรื่อง
-                        </button>
+                        <ng-container *ngIf="dorm.join_status === 'pending'; else approvedActions">
+                            <button class="btn-outline" (click)="cancelPendingRequest($event, dorm)" style="border-color: #e53935; color: #e53935;">
+                                <span class="material-symbols-outlined icon-red">cancel</span> ยกเลิกคำขอ
+                            </button>
+                        </ng-container>
+                        <ng-template #approvedActions>
+                            <button class="btn-outline" (click)="goToBilling($event, dorm)">
+                                <span class="material-symbols-outlined icon-red">description</span> บิลค่าเช่า
+                            </button>
+                            <button class="btn-outline" (click)="goToMaintenance($event, dorm)">
+                                <span class="material-symbols-outlined icon-red">campaign</span> แจ้งเรื่อง
+                            </button>
+                        </ng-template>
                     </div>
                 </div>
 

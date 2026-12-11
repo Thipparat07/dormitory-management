@@ -16,15 +16,44 @@
     <section class="register-card">
       <h2>สมัครสมาชิก</h2>
       <form [formGroup]="registerForm" (ngSubmit)="onSubmit()">
+        <div class="name-row">
+          <div class="input-group">
+            <label for="first-name">ชื่อจริง <span class="required-star">*</span></label>
+            <input type="text" id="first-name" formControlName="first_name" placeholder="กรอกชื่อจริง"
+              autocomplete="given-name" maxlength="100" [class.invalid]="submitted && f['first_name'].errors">
+            <div class="input-info">
+              <div *ngIf="submitted && f['first_name'].errors" class="error-message">
+                กรุณากรอกชื่อจริง
+              </div>
+              <div *ngIf="!(submitted && f['first_name'].errors)" class="error-placeholder"></div>
+            </div>
+          </div>
+
+          <div class="input-group">
+            <label for="last-name">นามสกุล <span class="required-star">*</span></label>
+            <input type="text" id="last-name" formControlName="last_name" placeholder="กรอกนามสกุล"
+              autocomplete="family-name" maxlength="100" [class.invalid]="submitted && f['last_name'].errors">
+            <div class="input-info">
+              <div *ngIf="submitted && f['last_name'].errors" class="error-message">
+                กรุณากรอกนามสกุล
+              </div>
+              <div *ngIf="!(submitted && f['last_name'].errors)" class="error-placeholder"></div>
+            </div>
+          </div>
+        </div>
+
         <div class="input-group">
           <label for="email">อีเมล <span class="required-star">*</span></label>
           <input type="email" id="email" formControlName="email" placeholder="example@email.com"
-            [class.invalid]="submitted && f['email'].errors">
+            autocomplete="email" maxlength="100" [class.invalid]="submitted && f['email'].errors">
           <div class="input-info">
-            <div *ngIf="submitted && f['email'].errors?.['email']" class="error-message">
+            <div *ngIf="submitted && f['email'].errors?.['required']" class="error-message">
+              กรุณากรอกอีเมล
+            </div>
+            <div *ngIf="submitted && !f['email'].errors?.['required'] && f['email'].errors?.['email']" class="error-message">
               รูปแบบอีเมลไม่ถูกต้อง
             </div>
-            <div *ngIf="!(submitted && f['email'].errors?.['email'])" class="error-placeholder"></div>
+            <div *ngIf="!(submitted && f['email'].errors)" class="error-placeholder"></div>
             <span class="char-count">{{ registerForm.get('email')?.value?.length || 0 }}/100</span>
           </div>
         </div>
@@ -32,38 +61,63 @@
         <div class="input-group">
           <label for="phone">เบอร์โทรศัพท์ <span class="required-star">*</span></label>
           <input type="tel" id="phone" formControlName="phone" placeholder="08xxxxxxxx"
-            (keypress)="preventNonNumeric($event)" maxlength="10" [class.invalid]="submitted && f['phone'].errors">
+            autocomplete="tel" (keypress)="preventNonNumeric($event)" maxlength="10"
+            [class.invalid]="submitted && f['phone'].errors">
           <div class="input-info">
-            <div *ngIf="submitted && f['phone'].errors?.['pattern']" class="error-message">
+            <div *ngIf="submitted && f['phone'].errors?.['required']" class="error-message">
+              กรุณากรอกเบอร์โทรศัพท์
+            </div>
+            <div *ngIf="submitted && !f['phone'].errors?.['required'] && f['phone'].errors?.['pattern']" class="error-message">
               เบอร์โทรศัพท์ต้องเป็นตัวเลข 10 หลัก
             </div>
-            <div *ngIf="!(submitted && f['phone'].errors?.['pattern'])" class="error-placeholder"></div>
+            <div *ngIf="!(submitted && f['phone'].errors)" class="error-placeholder"></div>
           </div>
         </div>
 
         <div class="input-group">
           <label for="password">รหัสผ่าน <span class="required-star">*</span></label>
-          <input type="password" id="password" formControlName="password" placeholder="อย่างน้อย 8 ตัวอักษร"
-            maxlength="32" [class.invalid]="submitted && f['password'].errors">
+          <div class="password-wrapper">
+            <input [type]="showPassword ? 'text' : 'password'" id="password" formControlName="password"
+              placeholder="อย่างน้อย 8 ตัวอักษร" autocomplete="new-password" maxlength="32"
+              [class.invalid]="submitted && f['password'].errors">
+            <button type="button" class="toggle-password" *ngIf="registerForm.get('password')?.value"
+              (click)="showPassword = !showPassword"
+              [attr.aria-label]="showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'">
+              <span class="material-symbols-outlined">{{ showPassword ? 'visibility_off' : 'visibility' }}</span>
+            </button>
+          </div>
           <div class="input-info">
-            <div *ngIf="submitted && f['password'].errors?.['minlength']" class="error-message">
+            <div *ngIf="submitted && f['password'].errors?.['required']" class="error-message">
+              กรุณากรอกรหัสผ่าน
+            </div>
+            <div *ngIf="submitted && !f['password'].errors?.['required'] && f['password'].errors?.['minlength']" class="error-message">
               รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร
             </div>
-            <div *ngIf="!(submitted && f['password'].errors?.['minlength'])" class="error-placeholder"></div>
+            <div *ngIf="!(submitted && f['password'].errors)" class="error-placeholder"></div>
             <span class="char-count">{{ registerForm.get('password')?.value?.length || 0 }}/32</span>
           </div>
         </div>
 
         <div class="input-group">
           <label for="confirm-password">ยืนยันรหัสผ่าน <span class="required-star">*</span></label>
-          <input type="password" id="confirm-password" formControlName="confirmPassword"
-            placeholder="กรอกรหัสผ่านอีกครั้ง" maxlength="32"
-            [class.invalid]="submitted && f['confirmPassword'].errors">
+          <div class="password-wrapper">
+            <input [type]="showConfirmPassword ? 'text' : 'password'" id="confirm-password"
+              formControlName="confirmPassword" placeholder="กรอกรหัสผ่านอีกครั้ง" autocomplete="new-password"
+              maxlength="32" [class.invalid]="submitted && f['confirmPassword'].errors">
+            <button type="button" class="toggle-password" *ngIf="registerForm.get('confirmPassword')?.value"
+              (click)="showConfirmPassword = !showConfirmPassword"
+              [attr.aria-label]="showConfirmPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'">
+              <span class="material-symbols-outlined">{{ showConfirmPassword ? 'visibility_off' : 'visibility' }}</span>
+            </button>
+          </div>
           <div class="input-info">
-            <div *ngIf="submitted && f['confirmPassword'].errors?.['passwordMismatch']" class="error-message">
+            <div *ngIf="submitted && f['confirmPassword'].errors?.['required']" class="error-message">
+              กรุณายืนยันรหัสผ่าน
+            </div>
+            <div *ngIf="submitted && !f['confirmPassword'].errors?.['required'] && f['confirmPassword'].errors?.['passwordMismatch']" class="error-message">
               รหัสผ่านไม่ตรงกัน
             </div>
-            <div *ngIf="!(submitted && f['confirmPassword'].errors?.['passwordMismatch'])" class="error-placeholder">
+            <div *ngIf="!(submitted && f['confirmPassword'].errors)" class="error-placeholder">
             </div>
           </div>
         </div>

@@ -1,0 +1,64 @@
+<div class="auth-wrapper">
+  <header class="navbar">
+    <div class="nav-links">
+      <a routerLink="/auth/login">
+        <span class="material-symbols-outlined icon">login</span>
+        เข้าสู่ระบบ
+      </a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="complete-card">
+      <h2>กรอกเบอร์โทรศัพท์</h2>
+      <p class="subtitle">
+        กรุณากรอกเบอร์โทรศัพท์ของคุณเพื่อดำเนินการสมัครสมาชิกด้วยบัญชี Google ให้เสร็จสมบูรณ์
+      </p>
+
+      <form (ngSubmit)="onSubmit()">
+        <div class="input-group">
+          <label for="phone">เบอร์โทรศัพท์ <span class="required-star">*</span></label>
+          <input
+            type="tel"
+            id="phone"
+            name="phone"
+            [(ngModel)]="phone"
+            placeholder="เช่น 0812345678"
+            maxlength="10"
+            [disabled]="isLoading()"
+            [class.invalid]="isPhoneInvalid()"
+            required
+          />
+          <div class="input-info">
+            <div *ngIf="isSubmitted && !phone.trim()" class="error-message">
+              กรุณากรอกเบอร์โทรศัพท์
+            </div>
+            <div *ngIf="isSubmitted && phone.trim() && isPhoneInvalid()" class="error-message">
+              กรุณากรอกเบอร์โทรศัพท์เป็นตัวเลข 9-10 หลัก
+            </div>
+            <div *ngIf="!isPhoneInvalid()" class="error-placeholder"></div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-submit" [disabled]="isLoading()">
+          <span *ngIf="!isLoading()">ยืนยัน</span>
+          <span *ngIf="isLoading()" class="spinner-small"></span>
+        </button>
+
+        <button type="button" class="btn-cancel" (click)="onCancel()" [disabled]="isLoading()">
+          ยกเลิก
+        </button>
+      </form>
+    </section>
+
+    <section class="visual-content">
+      <div class="brand">
+        <img src="assets/image/logo.jpg" alt="Dorm Logo" class="logo-image" />
+        <p class="tagline">ให้เราช่วยจัดการหอพักของคุณ อย่างมีประสิทธิภาพ</p>
+      </div>
+      <div class="hero-image">
+        <img src="assets/image/Cream.png" alt="Dorm Room Illustration" />
+      </div>
+    </section>
+  </main>
+</div>

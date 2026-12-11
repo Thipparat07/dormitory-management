@@ -2,8 +2,10 @@ import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 import { Tenant, MyDormitoryData } from '../../../services/api/tenant/tenant';
+import { getBankLogoPath } from '../../../services/api/bank/bank';
 import { AuthService } from '../../../services/api/login/auth-service';
 import { Header } from "../../Dashboards/header/header";
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-dorm-info',
@@ -66,5 +68,26 @@ export class DormInfo implements OnInit {
 
   logout() {
     this.router.navigate(['/auth/login']);
+  }
+
+  getBankLogo(bankName?: string | null): string {
+    return getBankLogoPath(bankName);
+  }
+
+  copyAccountNumber(accountNumber: string) {
+    if (!accountNumber) return;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(accountNumber).then(() => {
+        Swal.fire({
+          icon: 'success',
+          title: 'คัดลอกเลขบัญชีแล้ว',
+          text: accountNumber,
+          timer: 1400,
+          showConfirmButton: false,
+          toast: true,
+          position: 'top-end',
+        });
+      });
+    }
   }
 }

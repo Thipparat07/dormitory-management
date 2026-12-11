@@ -1,24 +1,4 @@
-<header class="navbar">
-  <div class="nav-links">
-    <div class="user-profile" (click)="toggleMenu()">
-      <div class="profile-circle">
-        <img *ngIf="profilePicture" [src]="profilePicture" alt="Profile" class="profile-img">
-        <span *ngIf="!profilePicture" class="material-symbols-outlined profile-icon">person</span>
-      </div>
-      <span class="user-name">{{ userName }}</span>
-      <span class="material-symbols-outlined">arrow_drop_down</span>
-
-      <div class="dropdown-menu" *ngIf="isMenuOpen">
-        <div class="menu-item" routerLink="/owner/dashboard">
-          เจ้าของหอพัก
-        </div>
-        <div class="menu-item" (click)="logout()">
-          ออกจากระบบ
-        </div>
-      </div>
-    </div>
-  </div>
-</header>
+<app-header></app-header>
 <div class="join-container">
   <!-- Header Text -->
   <div class="header-text">

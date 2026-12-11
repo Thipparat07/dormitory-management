@@ -55,8 +55,14 @@
 
         <div class="input-group">
           <label for="password">รหัสผ่าน <span class="required-star">*</span></label>
-          <input type="password" id="password" name="password" [(ngModel)]="password" required
-            [class.invalid]="isPasswordInvalid()" />
+          <div class="password-wrapper">
+            <input [type]="showPassword ? 'text' : 'password'" id="password" name="password" [(ngModel)]="password"
+              required [class.invalid]="isPasswordInvalid()" />
+            <button type="button" class="toggle-password" *ngIf="password" (click)="showPassword = !showPassword"
+              [attr.aria-label]="showPassword ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'">
+              <span class="material-symbols-outlined">{{ showPassword ? 'visibility_off' : 'visibility' }}</span>
+            </button>
+          </div>
           <div class="input-info">
             <div *ngIf="isPasswordInvalid()" class="error-message">
               กรุณากรอกรหัสผ่าน

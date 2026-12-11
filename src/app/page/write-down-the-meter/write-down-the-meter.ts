@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { Dormitory } from '../../services/api/dormitory/dormitory';
 import { forkJoin, map, Subject, switchMap, takeUntil, tap, catchError, of } from 'rxjs';
 import Swal from 'sweetalert2';
+import { showToast } from '../../shared/utils/toast';
 import { HeaderOwner } from '../Dashboards/header-owner/header-owner';
 
 interface RoomMeter {
@@ -46,6 +47,7 @@ export class WriteDownTheMeter implements OnInit, OnDestroy {
 
   minMonth: string = ''; // Removed restriction
   maxMonth: string = '';
+  allowedMonthOptions: { value: string; label: string }[] = [];
 
   thaiMonths = [
     'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
@@ -55,7 +57,10 @@ export class WriteDownTheMeter implements OnInit, OnDestroy {
   waterData: FloorMeters[] = [];
   electricData: FloorMeters[] = [];
   isFirstTimeSetup: boolean = false;
+  isRefreshing: boolean = false;
 
+  private cachedRooms: any[] | null = null;
+  private cachedRoomsDormId: string | null = null;
   private refresh$ = new Subject<void>();
   private destroy$ = new Subject<void>();
 
@@ -67,11 +72,20 @@ export class WriteDownTheMeter implements OnInit, OnDestroy {
     // Restrict to current and 1 month prior
     const prevArr = this.getPreviousMonthArr(this.selectedMonth);
     this.minMonth = `${prevArr[0]}-${String(prevArr[1]).padStart(2, '0')}`;
+    this.allowedMonthOptions = [this.maxMonth, this.minMonth].map((val) => {
+      const [y, m] = val.split('-');
+      return { value: val, label: `${this.thaiMonths[parseInt(m, 10) - 1]}/${y}` };
+    });
   }
 
   ngOnInit() {
     this.route.parent?.params.subscribe(params => {
-      this.dormId = params['dormId'] || null;
+      const nextDormId = params['dormId'] || null;
+      if (nextDormId !== this.dormId) {
+        this.cachedRooms = null;
+        this.cachedRoomsDormId = null;
+      }
+      this.dormId = nextDormId;
       if (this.dormId) {
         this.initDataStream();
         this.onMonthChange();
@@ -87,32 +101,49 @@ export class WriteDownTheMeter implements OnInit, OnDestroy {
   private initDataStream() {
     this.refresh$.pipe(
       tap(() => {
-        this.isLoading = true;
+        const hasCachedRooms = !!this.cachedRooms && this.cachedRoomsDormId === this.dormId;
+        if (hasCachedRooms) {
+          this.isRefreshing = true;
+        } else {
+          this.isLoading = true;
+        }
         this.cdr.detectChanges();
       }),
       switchMap(() => {
         if (!this.dormId) return of(null);
-        
+
         const prevArr = this.getPreviousMonthArr(this.selectedMonth);
         const prevMonth_YYYYMM = `${prevArr[0]}-${String(prevArr[1]).padStart(2, '0')}`;
+        const hasCachedRooms = !!this.cachedRooms && this.cachedRoomsDormId === this.dormId;
 
         return forkJoin({
-          rooms: this.dormitoryService.getRooms(Number(this.dormId)),
+          rooms: hasCachedRooms
+            ? of({ status: 'success', data: this.cachedRooms })
+            : this.dormitoryService.getRooms(Number(this.dormId)),
           readings: this.dormitoryService.getMeterReadings(this.dormId, this.selectedMonth),
           prevReadings: this.dormitoryService.getMeterReadings(this.dormId, prevMonth_YYYYMM)
         }).pipe(
           catchError(err => {
             console.error('Failed to fetch data', err);
-            return of(null);
+            return of({ error: true } as any);
           })
         );
       }),
       takeUntil(this.destroy$)
     ).subscribe(res => {
-      if (res && res.rooms.status === 'success' && res.readings.status === 'success' && res.prevReadings.status === 'success') {
+      if (res && (res as any).error) {
+        Swal.fire({
+          icon: 'error',
+          title: 'โหลดข้อมูลไม่สำเร็จ',
+          text: 'ไม่สามารถโหลดข้อมูลมิเตอร์ได้ กรุณาลองใหม่อีกครั้ง'
+        });
+      } else if (res && res.rooms.status === 'success' && res.readings.status === 'success' && res.prevReadings.status === 'success') {
+        this.cachedRooms = res.rooms.data;
+        this.cachedRoomsDormId = this.dormId;
         this.processData(res.rooms.data, res.readings.data, res.prevReadings.data);
       }
       this.isLoading = false;
+      this.isRefreshing = false;
       this.cdr.detectChanges();
     });
   }
@@ -136,7 +167,34 @@ export class WriteDownTheMeter implements OnInit, OnDestroy {
     return `${this.thaiMonths[monthIndex]}/${year}`;
   }
 
+  private lastCommittedMonth: string = '';
+
   onMonthChange() {
+    if (this.lastCommittedMonth && this.lastCommittedMonth !== this.selectedMonth && this.anyChanges()) {
+      const targetMonth = this.selectedMonth;
+      Swal.fire({
+        icon: 'warning',
+        title: 'มีการแก้ไขที่ยังไม่บันทึก',
+        text: 'ต้องการเปลี่ยนเดือนโดยไม่บันทึกข้อมูลหรือไม่?',
+        showCancelButton: true,
+        confirmButtonText: 'เปลี่ยนเดือน',
+        cancelButtonText: 'ยกเลิก'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          this.selectedMonth = targetMonth;
+          this.applyMonthChange();
+        } else {
+          this.selectedMonth = this.lastCommittedMonth;
+          this.cdr.detectChanges();
+        }
+      });
+      return;
+    }
+    this.applyMonthChange();
+  }
+
+  private applyMonthChange() {
+    this.lastCommittedMonth = this.selectedMonth;
     this.currentMonth = this.getFormattedMonth();
 
     if (this.selectedMonth) {
@@ -229,18 +287,50 @@ export class WriteDownTheMeter implements OnInit, OnDestroy {
   }
 
   selectTab(tab: 'water' | 'electric') {
+    if (this.selectedTab === tab) return;
+    if (this.anyChanges()) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'มีการแก้ไขที่ยังไม่บันทึก',
+        text: 'ต้องการสลับแท็บโดยไม่บันทึกข้อมูลหรือไม่?',
+        showCancelButton: true,
+        confirmButtonText: 'สลับแท็บ',
+        cancelButtonText: 'ยกเลิก'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          this.selectedTab = tab;
+        }
+      });
+      return;
+    }
     this.selectedTab = tab;
   }
 
+  preventNegative(event: KeyboardEvent) {
+    if (['-', '+', 'e', 'E'].includes(event.key)) {
+      event.preventDefault();
+    }
+  }
+
+  preventWheel(event: WheelEvent) {
+    (event.target as HTMLInputElement).blur();
+  }
+
   onReadingChange(room: RoomMeter) {
+    if (room.currentMeter !== null && room.currentMeter < 0) {
+      room.currentMeter = 0;
+    }
     room.hasChanged = true;
   }
 
   onPrevReadingChange(room: RoomMeter) {
     if (room.isNew) {
+      if (room.prevMeter === null || room.prevMeter === undefined || room.prevMeter < 0) {
+        room.prevMeter = 0;
+      }
       room.prevHasChanged = true;
       room.hasChanged = true;
-      if (room.currentMeter === null || room.currentMeter === room.prevMeter) {
+      if (room.currentMeter === null || room.currentMeter < room.prevMeter) {
         room.currentMeter = room.prevMeter;
       }
     }
@@ -275,14 +365,12 @@ export class WriteDownTheMeter implements OnInit, OnDestroy {
   }
 
   getUnitsUsed(room: RoomMeter): number {
-    if (room.currentMeter === null) {
+    if (room.currentMeter === null || room.currentMeter === undefined) {
       return 0;
     }
-    if (room.prevMeter === 0) {
-      return 0;
-    }
-    const units = room.currentMeter - room.prevMeter;
-    return Math.max(0, units);
+    const prev = Number(room.prevMeter || 0);
+    const curr = Number(room.currentMeter || 0);
+    return Math.max(0, curr - prev);
   }
 
   async saveAll() {
@@ -298,15 +386,21 @@ export class WriteDownTheMeter implements OnInit, OnDestroy {
 
     if (roomIds.length === 0) return;
 
-    const uninitialized = [...allRoomsWater, ...allRoomsElec].filter(r => r.isNew && !r.prevHasChanged && r.prevMeter === 0);
-    if (uninitialized.length > 0) {
+    const changedRoomsWithZeroPrev = roomIds.filter(rId => {
+      const wRoom = allRoomsWater.find(r => r.id === rId);
+      const eRoom = allRoomsElec.find(r => r.id === rId);
+      const wZero = wRoom && wRoom.isNew && !wRoom.prevHasChanged && Number(wRoom.prevMeter || 0) === 0 && Number(wRoom.currentMeter || 0) > 0;
+      const eZero = eRoom && eRoom.isNew && !eRoom.prevHasChanged && Number(eRoom.prevMeter || 0) === 0 && Number(eRoom.currentMeter || 0) > 0;
+      return Boolean(wZero || eZero);
+    });
+    if (changedRoomsWithZeroPrev.length > 0) {
       const confirm = await Swal.fire({
-        title: 'ตรวจพบข้อมูลไม่ครบถ้วน',
-        text: `มีห้องที่ยังไม่ได้ระบุ "เลขเดือนก่อนหน้า" เพื่อตั้งต้นระบบ คุณต้องการข้ามและบันทึกเฉพาะห้องที่มีข้อมูลหรือไม่?`,
+        title: 'ยืนยันเลขมิเตอร์ตั้งต้นเป็น 0',
+        text: `มี ${changedRoomsWithZeroPrev.length} ห้องที่ยังไม่ได้ระบุ "เลขเดือนก่อนหน้า" (ค่าเป็น 0) ระบบจะคำนวณหน่วยใช้ตั้งแต่ 0 จนถึงเลขปัจจุบัน ยืนยันการบันทึกหรือไม่?`,
         icon: 'warning',
         showCancelButton: true,
-        confirmButtonText: 'บันทึกเฉพาะที่มีข้อมูล',
-        cancelButtonText: 'กลับไปตรวจสอบ',
+        confirmButtonText: 'ยืนยันบันทึก',
+        cancelButtonText: 'กลับไปแก้ไขเลขตั้งต้น',
         reverseButtons: true
       });
       if (!confirm.isConfirmed) return;
@@ -315,6 +409,14 @@ export class WriteDownTheMeter implements OnInit, OnDestroy {
     for (const rId of roomIds) {
       const wRoom = allRoomsWater.find(r => r.id === rId);
       const eRoom = allRoomsElec.find(r => r.id === rId);
+      if ((wRoom && (wRoom.currentMeter ?? 0) < 0) || (eRoom && (eRoom.currentMeter ?? 0) < 0)) {
+        Swal.fire({
+          icon: 'error',
+          title: 'ข้อมูลไม่ถูกต้อง',
+          text: `ห้อง ${(wRoom || eRoom)!.number}: เลขมิเตอร์ต้องไม่เป็นค่าติดลบ`
+        });
+        return;
+      }
       const wCondition = wRoom && wRoom.currentMeter! < wRoom.prevMeter;
       const eCondition = eRoom && eRoom.currentMeter! < eRoom.prevMeter;
 
@@ -339,8 +441,8 @@ export class WriteDownTheMeter implements OnInit, OnDestroy {
         water_current: wRoom?.currentMeter ?? 0,
         electricity_current: eRoom?.currentMeter ?? 0
       };
-      if (wRoom?.isNew && wRoom.prevHasChanged) payload.water_previous = wRoom.prevMeter;
-      if (eRoom?.isNew && eRoom.prevHasChanged) payload.electricity_previous = eRoom.prevMeter;
+      if (wRoom?.isNew) payload.water_previous = Number(wRoom.prevMeter || 0);
+      if (eRoom?.isNew) payload.electricity_previous = Number(eRoom.prevMeter || 0);
 
       return this.dormitoryService.recordMeterReading(this.dormId!, payload);
     });
@@ -349,7 +451,7 @@ export class WriteDownTheMeter implements OnInit, OnDestroy {
       next: (results) => {
         this.isLoading = false;
         if (results.every(res => res.status === 'success')) {
-          Swal.fire({ icon: 'success', title: 'บันทึกสำเร็จ', timer: 1500, showConfirmButton: false });
+          showToast('บันทึกข้อมูลมิเตอร์สำเร็จ');
           this.fetchData();
         }
         this.cdr.detectChanges();
@@ -357,7 +459,11 @@ export class WriteDownTheMeter implements OnInit, OnDestroy {
       error: (err) => {
         this.isLoading = false;
         console.error('Save error', err);
-        Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: err.error?.message || 'ไม่สามารถบันทึกข้อมูลได้' });
+        const msg =
+          err.error?.message?.th ||
+          (typeof err.error?.message === 'string' ? err.error.message : null) ||
+          'ไม่สามารถบันทึกข้อมูลได้';
+        Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: msg });
         this.cdr.detectChanges();
       }
     });

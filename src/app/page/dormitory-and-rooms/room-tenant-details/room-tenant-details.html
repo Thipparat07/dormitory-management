@@ -6,7 +6,7 @@
             ห้อง {{ roomData?.room_number || '...' }}
         </div>
         <div class="close-btn" (click)="close()">
-            <span class="material-symbols-outlined">close</span> ปิด
+            <span class="material-symbols-outlined">arrow_back</span> ย้อนกลับ
         </div>
     </div>
 </div>
@@ -35,11 +35,11 @@
                         </ng-template>
                     </div>
                     <div class="tenant-details">
-                        <div class="tenant-name">{{ tenantData.full_name }}</div>
-                        <div class="tenant-phone">{{ tenantData.phone || 'ไม่ระบุเบอร์โทรศัพท์' }}</div>
+                        <div class="tenant-name">ชื่อ {{ tenantData.full_name }}</div>
+                        <div class="tenant-phone">เบอร์โทรศัพท์ {{ tenantData.phone || 'ไม่ระบุ' }}</div>
                         <div class="tenant-join-date" *ngIf="tenantData.joined_at">
                             {{ tenantData.status === 'approved' ? 'เชื่อมหอพักเมื่อ' : 'ส่งคำขอเมื่อ' }}
-                            {{ tenantData.joined_at | date:'d/M/yyyy' }}
+                            {{ tenantData.joined_at | date:'d/M/yyyy HH:mm' }} น.
                         </div>
                     </div>
                     <div class="status-badge" [ngClass]="tenantData.status">
@@ -48,17 +48,18 @@
                 </div>
 
                 <div class="action-buttons">
-                    <!-- Delete button: Always "ลบ" -->
-                    <button class="btn btn-danger" (click)="confirmRemoveTenant()">ลบ</button>
-
                     <!-- Approved State -->
                     <ng-container *ngIf="tenantData.status === 'approved'">
-                        <button class="btn btn-warning" (click)="openEditModal()">แก้ไข</button>
+                        <button class="btn btn-info" (click)="openDetailsModal()">ดูข้อมูล</button>
+                        <button class="btn btn-danger" (click)="confirmRemoveTenant()">นำผู้เช่าออก</button>
                     </ng-container>
 
-                    <!-- Non-Approved State -->
+                    <!-- Pending State: Open editable review modal before approving/rejecting -->
                     <ng-container *ngIf="tenantData.status !== 'approved'">
-                        <button class="btn btn-success" (click)="approveTenant()">อนุมัติ</button>
+                        <button class="btn btn-info btn-inspect" (click)="openEditModal()">
+                            <span class="material-symbols-outlined">search</span>
+                            ดูข้อมูลผู้เช่า
+                        </button>
                     </ng-container>
                 </div>
             </div>
@@ -82,74 +83,118 @@
     <div class="modal-container">
         <div class="modal-header">
             <h3 class="modal-title">ข้อมูลผู้เช่า</h3>
-            <div class="close-modal-btn" (click)="closeDetailsModal()">
+            <button type="button" class="close-modal-btn" style="background: transparent; border: none;" (click)="closeDetailsModal()">
                 <span class="material-symbols-outlined">close</span> ปิด
-            </div>
+            </button>
         </div>
 
         <div class="modal-body">
+            <!-- Pending Request Banner inside Modal -->
+            <div class="pending-request-banner" *ngIf="tenantData?.status !== 'approved'">
+                <div class="banner-user">
+                    <div class="banner-avatar">
+                        <img *ngIf="tenantData?.profile_picture; else bannerDefaultAvatar"
+                            [src]="tenantData.profile_picture" referrerpolicy="no-referrer" alt="profile">
+                        <ng-template #bannerDefaultAvatar>
+                            <span class="material-symbols-outlined">person</span>
+                        </ng-template>
+                    </div>
+                    <div class="banner-info">
+                        <div class="banner-name">{{ tenantData?.full_name || '-' }}</div>
+                        <div class="banner-room">ห้อง {{ roomData?.room_number || '-' }}</div>
+                    </div>
+                </div>
+                <div class="banner-actions">
+                    <div class="banner-alert-text">มีคำขอเชื่อมต่อจากผู้เช่า!</div>
+                    <div class="banner-buttons">
+                        <button class="btn btn-danger" (click)="closeDetailsModal(); confirmRemoveTenant()">ปฏิเสธ</button>
+                        <button class="btn btn-success" (click)="closeDetailsModal(); approveTenant()">ยอมรับ</button>
+                    </div>
+                </div>
+            </div>
+
             <div class="form-section">
                 <div class="modal-section-title">ข้อมูลหลัก</div>
+                <p *ngIf="isEditMode" style="font-size: 0.85rem; color: #666; margin: -4px 0 12px;">
+                    ข้อมูลส่วนตัวของผู้เช่า (ชื่อ-สกุล, เบอร์โทร, อีเมล) สามารถแก้ไขได้โดยผู้เช่าเองเท่านั้น
+                </p>
 
                 <div class="form-row">
                     <div class="form-group flex-1">
-                        <label>ชื่อ-นามสกุล</label>
-                        <div class="readonly-value">{{ tenantData?.full_name || '-' }}</div>
+                        <label>ชื่อ</label>
+                        <input type="text" class="form-control readonly-input"
+                            [value]="tenantData?.first_name || tenantData?.full_name || '-'" readonly disabled>
+                    </div>
+                    <div class="form-group flex-1">
+                        <label>นามสกุล</label>
+                        <input type="text" class="form-control readonly-input"
+                            [value]="tenantData?.last_name || '-'" readonly disabled>
                     </div>
                 </div>
 
                 <div class="form-row">
                     <div class="form-group flex-1">
                         <label>เบอร์โทรศัพท์</label>
-                        <div class="readonly-value">{{ tenantData?.phone || 'ไม่ระบุ' }}</div>
+                        <input type="text" class="form-control readonly-input"
+                            [value]="tenantData?.phone || 'ไม่ระบุ'" readonly disabled>
                     </div>
                     <div class="form-group flex-1">
                         <label>อีเมล</label>
-                        <div class="readonly-value">{{ tenantData?.email || '-' }}</div>
+                        <input type="text" class="form-control readonly-input"
+                            [value]="tenantData?.email || '-'" readonly disabled>
                     </div>
                 </div>
 
                 <div class="form-row">
                     <div class="form-group flex-1">
                         <label>หมายเลขบัตรประชาชน</label>
-                        <div class="readonly-value">{{ tenantData?.national_id || '-' }}</div>
+                        <input type="text" class="form-control readonly-input"
+                            [value]="tenantData?.national_id || '-'" readonly disabled>
                     </div>
                 </div>
 
                 <div class="form-row">
                     <div class="form-group flex-1">
                         <label>วันเกิด</label>
-                        <div class="readonly-value">{{ (tenantData?.date_of_birth | date:'dd/MM/yyyy') || '-' }}</div>
+                        <input type="text" class="form-control readonly-input"
+                            [value]="(tenantData?.date_of_birth | date:'dd/MM/yyyy') || '-'" readonly disabled>
                     </div>
                     <div class="form-group flex-1">
                         <label>สัญชาติ</label>
-                        <div class="readonly-value">{{ tenantData?.nationality || '-' }}</div>
+                        <input type="text" class="form-control readonly-input"
+                            [value]="tenantData?.nationality || '-'" readonly disabled>
                     </div>
                 </div>
             </div>
 
             <div class="address-upload-container">
-                <div class="address-section">
+                <div class="address-section" style="flex: 1 1 100%; width: 100%;">
                     <div class="modal-section-title">ที่อยู่ตามสำเนาทะเบียนบ้าน</div>
-                    <div class="readonly-value"
-                        style="padding: 10px; border: 1px solid #ddd; border-radius: 4px; min-height: 50px;">
-                        {{ tenantData?.address || '-' }}
-                    </div>
+                    <textarea class="form-control readonly-input" rows="3" style="width: 100%; box-sizing: border-box;" readonly
+                        disabled>{{ tenantData?.address || '-' }}</textarea>
                 </div>
 
                 <div class="upload-section" *ngIf="tenantData?.id_card_image">
                     <div class="modal-section-title">รูปบัตรประชาชน/หลักฐาน</div>
                     <div class="image-preview-container" style="margin-top: 10px;">
-                        <img [src]="tenantData.id_card_image" alt="ID Card"
-                            style="max-width: 100%; border-radius: 4px;">
+                        <a *ngIf="isIdCardPdf(tenantData.id_card_image); else idCardImg"
+                            [href]="getIdCardUrl(tenantData.id_card_image)" target="_blank" rel="noopener noreferrer"
+                            class="upload-btn" style="display: inline-flex; text-decoration: none;">
+                            <span class="material-symbols-outlined">picture_as_pdf</span>
+                            เปิดดูไฟล์ PDF
+                        </a>
+                        <ng-template #idCardImg>
+                            <img [src]="getIdCardUrl(tenantData.id_card_image)" alt="ID Card"
+                                class="clickable" (click)="openImagePreview(getIdCardUrl(tenantData.id_card_image))"
+                                style="max-width: 100%; border-radius: 4px;">
+                        </ng-template>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="modal-footer multi-buttons">
+        <div class="modal-footer" *ngIf="tenantData?.status === 'approved'" style="display: flex; justify-content: flex-end;">
             <button class="btn-submit btn-warning" (click)="openEditModal()">แก้ไขข้อมูลผู้เช่า</button>
-            <button class="btn-submit btn-danger" (click)="confirmRemoveTenant()">ลบข้อมูลผู้เช่า</button>
         </div>
     </div>
 </div>
@@ -158,30 +203,63 @@
 <div class="modal-overlay" *ngIf="isModalOpen">
     <div class="modal-container">
         <div class="modal-header">
-            <h3 class="modal-title">{{ isEditMode ? 'แก้ไขข้อมูลผู้เช่า' : 'เพิ่มข้อมูลผู้เช่า' }}</h3>
-            <div class="close-modal-btn" (click)="closeModal()">
+            <h3 class="modal-title">
+                {{ !isEditMode ? 'เพิ่มข้อมูลผู้เช่า' : (tenantData?.status !== 'approved' ? 'ตรวจสอบและอนุมัติผู้เช่า' : 'แก้ไขข้อมูลผู้เช่า') }}
+            </h3>
+            <button type="button" class="close-modal-btn" style="background: transparent; border: none;" (click)="closeModal()">
                 <span class="material-symbols-outlined">close</span> ปิด
-            </div>
+            </button>
         </div>
 
         <div class="modal-body">
+            <!-- Pending Request Banner inside Editable Review Modal -->
+            <div class="pending-request-banner" *ngIf="isEditMode && tenantData?.status !== 'approved'">
+                <div class="banner-user">
+                    <div class="banner-avatar">
+                        <img *ngIf="tenantData?.profile_picture; else editBannerDefaultAvatar"
+                            [src]="tenantData.profile_picture" referrerpolicy="no-referrer" alt="profile">
+                        <ng-template #editBannerDefaultAvatar>
+                            <span class="material-symbols-outlined">person</span>
+                        </ng-template>
+                    </div>
+                    <div class="banner-info">
+                        <div class="banner-name">{{ tenantData?.full_name || '-' }}</div>
+                        <div class="banner-room">ห้อง {{ roomData?.room_number || '-' }}</div>
+                    </div>
+                </div>
+                <div class="banner-actions">
+                    <div class="banner-alert-text">มีคำขอเชื่อมต่อจากผู้เช่า!</div>
+                    <div class="banner-buttons">
+                        <button class="btn btn-danger" type="button" (click)="closeModal(); confirmRemoveTenant()">ปฏิเสธ</button>
+                        <button class="btn btn-success" type="button" (click)="saveTenant()" [disabled]="isSaving">
+                            {{ isSaving ? 'กำลังบันทึก...' : 'ยอมรับ' }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <div class="form-section">
                 <div class="modal-section-title">ข้อมูลหลัก</div>
+                <p *ngIf="isEditMode && isSystemTenant" style="font-size: 0.85rem; color: #666; margin: -4px 0 12px;">
+                    บัญชีที่เชื่อมต่อระบบแล้ว: ชื่อ-สกุล และอีเมลจะอ้างอิงตามบัญชีผู้ใช้งาน
+                </p>
 
                 <div class="form-row">
                     <div class="form-group flex-1">
-                        <label for="fName">ชื่อ<span class="required-star">*</span></label>
+                        <label for="fName">ชื่อ<span class="required-star" *ngIf="!isEditMode || !isSystemTenant">*</span></label>
                         <input type="text" id="fName" class="form-control" title="ชื่อ"
                             [(ngModel)]="tenantForm.firstName" [class.invalid]="isFirstNameInvalid()"
+                            [readonly]="isEditMode && isSystemTenant" [disabled]="isEditMode && isSystemTenant"
                             (input)="validateAlphabet($event)">
                         <div class="input-info">
                             <span class="error-message" *ngIf="isFirstNameInvalid()">กรุณากรอกชื่อ</span>
                         </div>
                     </div>
                     <div class="form-group flex-1">
-                        <label for="lName">นามสกุล<span class="required-star">*</span></label>
+                        <label for="lName">นามสกุล<span class="required-star" *ngIf="!isEditMode || !isSystemTenant">*</span></label>
                         <input type="text" id="lName" class="form-control" title="นามสกุล"
                             [(ngModel)]="tenantForm.lastName" [class.invalid]="isLastNameInvalid()"
+                            [readonly]="isEditMode && isSystemTenant" [disabled]="isEditMode && isSystemTenant"
                             (input)="validateAlphabet($event)">
                         <div class="input-info">
                             <span class="error-message" *ngIf="isLastNameInvalid()">กรุณากรอกนามสกุล</span>
@@ -202,7 +280,7 @@
                     <div class="form-group flex-1">
                         <label for="tEmail">อีเมล</label>
                         <input type="email" id="tEmail" class="form-control" title="อีเมล"
-                            [(ngModel)]="tenantForm.email" [readonly]="isEditMode" [disabled]="isEditMode"
+                            [(ngModel)]="tenantForm.email" [readonly]="isEditMode && isSystemTenant" [disabled]="isEditMode && isSystemTenant"
                             (blur)="onEmailBlur()">
                         <div class="input-info"></div>
                     </div>
@@ -210,7 +288,7 @@
 
                 <div class="form-row">
                     <div class="form-group flex-1">
-                        <label for="tIdNum">หมายเลขบัตรประชาชน<span class="required-star">*</span></label>
+                        <label for="tIdNum">หมายเลขบัตรประชาชน</label>
                         <input type="text" id="tIdNum" class="form-control" title="หมายเลขบัตรประชาชน"
                             [(ngModel)]="tenantForm.idNumber" [class.invalid]="isIdNumberInvalid()" maxlength="13"
                             (input)="validateNumeric($event)">
@@ -223,22 +301,28 @@
 
                 <div class="form-row">
                     <div class="form-group date-dropdown-group">
-                        <label for="tBirthDay">วันเกิด<span class="required-star">*</span></label>
-                        <input type="text" id="tBirthDay" class="form-control" title="วันเกิด"
-                            [(ngModel)]="tenantForm.birthDay" [class.invalid]="isBirthDateInvalid()"
-                            (input)="validateNumeric($event)" maxlength="2">
+                        <label for="tBirthDay">วันเกิด</label>
+                        <select id="tBirthDay" class="form-control" title="วันเกิด"
+                            [(ngModel)]="tenantForm.birthDay" [class.invalid]="isBirthDateInvalid()">
+                            <option value="">วัน</option>
+                            <option *ngFor="let d of birthDays" [value]="d">{{ d }}</option>
+                        </select>
                     </div>
-                    <div class="form-group date-dropdown-group">
-                        <label for="tBirthMonth">เดือนเกิด<span class="required-star">*</span></label>
-                        <input type="text" id="tBirthMonth" class="form-control" title="เดือนเกิด"
-                            [(ngModel)]="tenantForm.birthMonth" [class.invalid]="isBirthDateInvalid()"
-                            (input)="validateNumeric($event)" maxlength="2">
+                    <div class="form-group date-dropdown-group month-dropdown-group">
+                        <label for="tBirthMonth">เดือนเกิด</label>
+                        <select id="tBirthMonth" class="form-control" title="เดือนเกิด"
+                            [(ngModel)]="tenantForm.birthMonth" [class.invalid]="isBirthDateInvalid()">
+                            <option value="">เดือน</option>
+                            <option *ngFor="let m of birthMonths" [value]="m.value">{{ m.label }}</option>
+                        </select>
                     </div>
                     <div class="form-group date-dropdown-group mr-auto">
-                        <label for="tBirthYear">ปีเกิด (ค.ศ.)<span class="required-star">*</span></label>
-                        <input type="text" id="tBirthYear" class="form-control" title="ปีเกิด"
-                            [(ngModel)]="tenantForm.birthYear" [class.invalid]="isBirthDateInvalid()"
-                            (input)="validateNumeric($event)" maxlength="4">
+                        <label for="tBirthYear">ปีเกิด (ค.ศ.)</label>
+                        <select id="tBirthYear" class="form-control" title="ปีเกิด"
+                            [(ngModel)]="tenantForm.birthYear" [class.invalid]="isBirthDateInvalid()">
+                            <option value="">ปี</option>
+                            <option *ngFor="let y of birthYears" [value]="y">{{ y }}</option>
+                        </select>
                     </div>
 
                     <div class="form-group nationality-dropdown">
@@ -259,54 +343,112 @@
                 <div class="address-section">
                     <div class="modal-section-title">ที่อยู่ตามสำเนาทะเบียนบ้าน</div>
                     <div class="form-group">
-                        <label for="tAddr" class="sr-only hidden-label">บ้านเลขที่</label>
+                        <label for="tAddr">บ้านเลขที่ / ซอย / ถนน</label>
                         <input type="text" id="tAddr" class="form-control"
                             placeholder="เลขที่ ซอย ถนน อาคาร ห้องเลขที่ หรือหมู่บ้าน" title="ที่อยู่"
                             [(ngModel)]="tenantForm.address">
                     </div>
                     <div class="form-row">
                         <div class="form-group flex-1">
-                            <label for="tSubDist" class="sr-only hidden-label">แขวง/ตำบล</label>
-                            <input type="text" id="tSubDist" class="form-control" placeholder="แขวง/ตำบล"
-                                title="แขวง/ตำบล" [(ngModel)]="tenantForm.subDistrict">
+                            <label for="tPost">รหัสไปรษณีย์</label>
+                            <input type="text" id="tPost" class="form-control" placeholder="กรอก 5 หลักเพื่อดึงข้อมูล"
+                                title="รหัสไปรษณีย์" [(ngModel)]="tenantForm.postalCode"
+                                (input)="onPostalCodeInput($event)" maxlength="5">
                         </div>
                         <div class="form-group flex-1">
-                            <label for="tDist" class="sr-only hidden-label">เขต/อำเภอ</label>
-                            <input type="text" id="tDist" class="form-control" placeholder="เขต/อำเภอ" title="เขต/อำเภอ"
-                                [(ngModel)]="tenantForm.district">
+                            <label for="tProv">จังหวัด</label>
+                            <select *ngIf="availableProvinces.length > 1; else provinceInput"
+                                id="tProv" class="form-control" title="จังหวัด"
+                                [(ngModel)]="tenantForm.province">
+                                <option *ngFor="let prov of availableProvinces" [value]="prov.provinceName">
+                                    {{ prov.provinceName }}
+                                </option>
+                            </select>
+                            <ng-template #provinceInput>
+                                <input type="text" id="tProv" class="form-control" placeholder="จังหวัด" title="จังหวัด"
+                                    [(ngModel)]="tenantForm.province">
+                            </ng-template>
                         </div>
                     </div>
                     <div class="form-row">
                         <div class="form-group flex-1">
-                            <label for="tProv" class="sr-only hidden-label">จังหวัด</label>
-                            <input type="text" id="tProv" class="form-control" placeholder="จังหวัด" title="จังหวัด"
-                                [(ngModel)]="tenantForm.province">
+                            <label for="tDist">เขต/อำเภอ</label>
+                            <select *ngIf="availableDistricts.length > 1; else districtInput"
+                                id="tDist" class="form-control" title="เขต/อำเภอ"
+                                [(ngModel)]="tenantForm.district" (ngModelChange)="onDistrictChange()">
+                                <option *ngFor="let dist of availableDistricts" [value]="dist.districtName">
+                                    {{ dist.districtName }}
+                                </option>
+                            </select>
+                            <ng-template #districtInput>
+                                <input type="text" id="tDist" class="form-control" placeholder="เขต/อำเภอ" title="เขต/อำเภอ"
+                                    [(ngModel)]="tenantForm.district">
+                            </ng-template>
                         </div>
                         <div class="form-group flex-1">
-                            <label for="tPost" class="sr-only hidden-label">รหัสไปรษณีย์</label>
-                            <input type="text" id="tPost" class="form-control" placeholder="รหัสไปรษณีย์"
-                                title="รหัสไปรษณีย์" [(ngModel)]="tenantForm.postalCode"
-                                (input)="validateNumeric($event)" maxlength="5">
+                            <label for="tSubDist">แขวง/ตำบล</label>
+                            <select *ngIf="availableSubDistricts.length > 1; else subDistrictInput"
+                                id="tSubDist" class="form-control" title="แขวง/ตำบล"
+                                [(ngModel)]="tenantForm.subDistrict">
+                                <option *ngFor="let sub of availableSubDistricts" [value]="sub.subDistrictName">
+                                    {{ sub.subDistrictName }}
+                                </option>
+                            </select>
+                            <ng-template #subDistrictInput>
+                                <input type="text" id="tSubDist" class="form-control" placeholder="แขวง/ตำบล"
+                                    title="แขวง/ตำบล" [(ngModel)]="tenantForm.subDistrict">
+                            </ng-template>
                         </div>
                     </div>
                 </div>
 
                 <div class="upload-section">
                     <div class="modal-section-title">แนบรูปบัตรประชาชน/หลักฐาน</div>
+                    <div class="id-card-preview-wrapper"
+                        *ngIf="uploadedFilePreview || (isEditMode && tenantData?.id_card_image && !uploadedFileName)">
+                        <ng-container *ngIf="uploadedFilePreview; else existingIdCard">
+                            <img [src]="uploadedFilePreview" alt="ID Card Preview" class="id-card-thumb clickable"
+                                (click)="openImagePreview(uploadedFilePreview)">
+                        </ng-container>
+                        <ng-template #existingIdCard>
+                            <a *ngIf="isIdCardPdf(tenantData.id_card_image); else existingIdCardImg"
+                                [href]="getIdCardUrl(tenantData.id_card_image)" target="_blank" rel="noopener noreferrer"
+                                class="upload-btn" style="display: inline-flex; text-decoration: none; margin-bottom: 10px;">
+                                <span class="material-symbols-outlined">picture_as_pdf</span>
+                                เปิดดูไฟล์ PDF เดิม
+                            </a>
+                            <ng-template #existingIdCardImg>
+                                <img [src]="getIdCardUrl(tenantData.id_card_image)" alt="ID Card"
+                                    class="id-card-thumb clickable"
+                                    (click)="openImagePreview(getIdCardUrl(tenantData.id_card_image))">
+                            </ng-template>
+                        </ng-template>
+                    </div>
                     <input type="file" id="tFile" class="hidden-file-input" title="อัพโหลดไฟล์" accept="image/*,.pdf"
                         (change)="onFileSelected($event)">
                     <label for="tFile" class="upload-btn">
                         <span class="material-symbols-outlined">cloud_upload</span>
-                        {{ uploadedFileName || 'รูปบัตรประชาชน/PDF' }}
+                        {{ uploadedFileName || (isEditMode && tenantData?.id_card_image ? 'เปลี่ยนรูปบัตรประชาชน/PDF' : 'รูปบัตรประชาชน/PDF') }}
                     </label>
                 </div>
             </div>
         </div>
 
-        <div class="modal-footer">
-            <button class="btn-submit btn-success" (click)="saveTenant()" [disabled]="isSaving">
+        <div class="modal-footer" *ngIf="!isEditMode || tenantData?.status === 'approved'" style="display: flex; justify-content: flex-end; gap: 12px;">
+            <button type="button" class="btn-submit" style="background-color: #f1f3f5; color: #495057; border: 1px solid #ced4da;" (click)="closeModal()" [disabled]="isSaving">
+                ยกเลิก
+            </button>
+            <button type="button" class="btn-submit btn-success" (click)="saveTenant()" [disabled]="isSaving">
                 {{ isSaving ? 'กำลังบันทึก...' : 'ยืนยัน' }}
             </button>
         </div>
     </div>
+</div>
+
+<!-- Image Lightbox -->
+<div class="image-lightbox-overlay" *ngIf="previewImageUrl" (click)="closeImagePreview()">
+    <button class="lightbox-close-btn" type="button" (click)="closeImagePreview()">
+        <span class="material-symbols-outlined">close</span>
+    </button>
+    <img [src]="previewImageUrl" alt="Full Preview" class="lightbox-image" (click)="$event.stopPropagation()">
 </div>

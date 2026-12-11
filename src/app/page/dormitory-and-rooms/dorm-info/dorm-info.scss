@@ -219,14 +219,56 @@
             flex-direction: column;
             gap: 5px;
 
-            .account-number {
-                font-size: 1.1rem;
-                font-weight: 500;
+            .bank-branch {
+                font-size: 1.05rem;
+                font-weight: 600;
+                color: #222;
             }
 
-            .account-name,
-            .bank-branch {
-                font-weight: 500;
+            .account-number-row {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+
+            .account-label {
+                color: #666;
+                font-weight: 400;
+            }
+
+            .account-number {
+                font-size: 1.05rem;
+                font-weight: 600;
+                color: #1976d2;
+                letter-spacing: 0.4px;
+            }
+
+            .copy-account-btn {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                padding: 4px 6px;
+                border: 1px solid #d0d7de;
+                border-radius: 4px;
+                background: #f8fafc;
+                color: #475569;
+                cursor: pointer;
+                transition: all 0.15s ease;
+
+                .material-symbols-outlined {
+                    font-size: 15px;
+                }
+
+                &:hover {
+                    background: #e2e8f0;
+                    color: #0f172a;
+                }
+            }
+
+            .account-name {
+                font-weight: 400;
+                color: #555;
             }
         }
     }
